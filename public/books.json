@@ -1,0 +1,115 @@
+{
+ "published": "2026-12-10T20:04:59.569Z",
+ "books": [
+  {
+   "id": "bmxhufz813m1s",
+   "title": "Book 1",
+   "series": "",
+   "main": true,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 1,
+   "cover": ""
+  },
+  {
+   "id": "bmxhuh2r8lrtp",
+   "title": "Book 2",
+   "series": "",
+   "main": true,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 2,
+   "cover": ""
+  },
+  {
+   "id": "bmxhuhu08g5xf",
+   "title": "Book 1",
+   "series": "",
+   "main": false,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 3,
+   "cover": ""
+  },
+  {
+   "id": "bmxhupt57aysy",
+   "title": "Book 2",
+   "series": "A Grasp of the Fallen Ashes",
+   "main": false,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 4,
+   "cover": ""
+  },
+  {
+   "id": "bmxhuh8h38wh3",
+   "title": "Book 3",
+   "series": "",
+   "main": true,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 5,
+   "cover": ""
+  },
+  {
+   "id": "bmxhuhh5862mk",
+   "title": "Book 3",
+   "series": "",
+   "main": false,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 6,
+   "cover": ""
+  },
+  {
+   "id": "bmxhutisrse8h",
+   "title": "Book 4",
+   "series": "",
+   "main": false,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 7,
+   "cover": ""
+  },
+  {
+   "id": "bmxhutw4zgzt8",
+   "title": "Book 4",
+   "series": "",
+   "main": true,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 8,
+   "cover": ""
+  },
+  {
+   "id": "bmxhutpvtnpsk",
+   "title": "Book 5",
+   "series": "",
+   "main": false,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 9,
+   "cover": ""
+  },
+  {
+   "id": "bmxhyrhl8or0g",
+   "title": "Book 5",
+   "series": "",
+   "main": true,
+   "final": false,
+   "stage": "idea",
+   "target": "",
+   "order": 10,
+   "cover": ""
+  }
+ ]
+}
