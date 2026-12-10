@@ -112,6 +112,11 @@ main{padding-block:28px 56px}
 .mv button:hover{border-color:var(--ac);color:var(--ac)}
 @media(hover:none){.mv{opacity:1}}
 /* board view */
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.add.alt{background:transparent;color:var(--ink);border:2px solid var(--ac)}.add.alt:hover{background:var(--ac);color:#fff}
+.add.alt.dirty{background:var(--ac);color:#fff}
+.ro .it{cursor:inherit}
+.ro .it:hover{background:none}
 .sth{font:900 clamp(26px,3vw,34px)/1.1 Archivo,sans-serif;letter-spacing:-.02em;margin:44px 0 14px}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:14px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory}
 .col{scroll-snap-align:start;background:var(--panel);border-radius:12px;padding:12px;border-top:4px solid var(--sc)}
@@ -161,7 +166,7 @@ textarea{min-height:90px;resize:vertical}
 <header class="band"><div class="wrap">
   <div class="mast">
     <div><h1>Book roadmap</h1><div class="stats" id="stats">Loading your books…</div></div>
-    <button class="add" id="addBtn" type="button">+ Add book</button>
+    <div class="hbtns"><button class="add alt" id="pubBtn" type="button" hidden>Publish</button><button class="add" id="addBtn" type="button" hidden>+ Add book</button><button class="add alt" id="editBtn" type="button" hidden>Edit</button></div>
   </div>
   <div class="bar">
     <div class="chips" role="group" aria-label="Show">
@@ -211,7 +216,7 @@ const STAGES=[['idea','Idea','#8c6a8e'],['outline','Outlining','#5f8190'],['writ
 const ST=Object.fromEntries(STAGES.map(([k,n,c])=>[k,{n,c}]));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let TOK=null,LOCK=null,MODE='lock';try{TOK=localStorage.getItem(KEY)}catch(e){}
+let TOK=null,LOCK=null,MODE='lock',GATE=false,PUB=null,publishing=false;try{TOK=localStorage.getItem(KEY)}catch(e){}
 let books=[],SHA=null,ready=false,view='line',filt='all',cur=null,pend=null,pendUrl='',dropCover=false,lastDel=null,tTimer=0,armTimer=0;
 const CV={};// cover path -> blob url ('' while loading)
 const b64u=t=>{const b=typeof t==='string'?new TextEncoder().encode(t):t;let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
@@ -246,7 +251,8 @@ function fetchCover(p){
   fetch(API+'/contents/'+p,{headers:hdr('application/vnd.github.raw')}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{CV[p]=URL.createObjectURL(b);render();if($('dlg').open)prev()}).catch(()=>{});
 }
 const sorted=()=>books.slice().sort((a,b)=>(a.order??0)-(b.order??0)||String(a.created||'').localeCompare(String(b.created||'')));
-const cvSrc=b=>{const p=b&&b.cover;if(!okPath(p))return '';if(!(p in CV))fetchCover(p);return CV[p]||''};
+const pubPath=p=>/^public\/covers\/[\w-]{3,100}\.jpg$/.test(p||'');
+const cvSrc=b=>{const p=b&&b.cover;if(!TOK)return pubPath(p)?p:'';if(!okPath(p))return '';if(!(p in CV))fetchCover(p);return CV[p]||''};
 const cover=(b,cls)=>{const s=cvSrc(b);return s?`<img class="cv ${cls||''}" src="${s}" alt="Cover of ${esc(b.title)}">`:`<span class="cv ph ${cls||''}" aria-hidden="true">${esc(b.title||'Untitled')}</span>`};
 const stage=b=>ST[b.stage]||ST.idea;
 function nums(){const m={};let i=0;sorted().forEach(b=>{if(b.main)m[b.id]=++i});return m}
@@ -257,21 +263,25 @@ async function lockTok(tok,pw){const salt=crypto.getRandomValues(new Uint8Array(
 async function unlockTok(L,pw){const k=await pwKey(pw,unb(L.salt),L.iter||600000);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(L.iv)},k,unb(L.ct)))}
 const inp='min-height:48px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);font-size:16px;width:100%';
 const rem=`<label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="rem" checked style="width:20px;height:20px;accent-color:var(--ac)">Remember this device</label>`;
-function lockPanel(e){return `<form id="lockform" class="empty" style="max-width:420px;margin:24px auto;text-align:left;display:grid;gap:12px"><h2>Locked</h2><p style="margin:0;max-width:none">Enter your password to open your roadmap.</p><input type="password" id="pw" autocomplete="current-password" placeholder="Password" required aria-label="Password" style="${inp}">${rem}${e?`<p class="err" role="alert">${esc(e)}</p>`:''}<button class="add" type="submit" id="lkBtn">Unlock</button><button type="button" id="toSetup" style="border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px">Forgot your password or need a new key? Set it up again</button></form>`}
+function lockPanel(e){return `<form id="lockform" class="empty" style="max-width:420px;margin:24px auto;text-align:left;display:grid;gap:12px"><h2>Locked</h2><p style="margin:0;max-width:none">Enter your password to open your roadmap.</p><input type="password" id="pw" autocomplete="current-password" placeholder="Password" required aria-label="Password" style="${inp}">${rem}${e?`<p class="err" role="alert">${esc(e)}</p>`:''}<button class="add" type="submit" id="lkBtn">Unlock</button><button type="button" id="backView" style="border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px">Back to the roadmap</button><button type="button" id="toSetup" style="border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px">Forgot your password or need a new key? Set it up again</button></form>`}
 function setupPanel(e){return `<form id="setform" class="empty" style="max-width:620px;margin:24px auto;text-align:left;display:grid;gap:12px"><h2>Set up your password</h2><p style="margin:0;max-width:none">You do this once. After that you only enter your password, on any device.</p><ol style="margin:0;padding-left:20px"><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>. Under Repository access pick <b>Only select repositories</b> and choose <b>Product-Roadmap-data</b> and <b>Product-Roadmap</b>. Under Permissions, set <b>Contents</b> to <b>Read and write</b>. Set the expiration as long as you like. Tap Generate and copy the key.</li><li>Paste it below and choose a password. Don't send the key or the password to anyone, including in chat.</li></ol><input type="password" id="ghtok" autocomplete="off" required placeholder="GitHub key (starts with github_pat_)" aria-label="GitHub key" style="${inp}"><input type="password" id="np1" autocomplete="new-password" required minlength="8" placeholder="New password (8 characters or more)" aria-label="New password" style="${inp}"><input type="password" id="np2" autocomplete="new-password" required placeholder="Type the password again" aria-label="Repeat password" style="${inp}">${rem}<p class="none" style="margin:0">Use a strong password: the locked key is stored in your public website repo, so a weak password could be guessed.</p>${e?`<p class="err" role="alert">${esc(e)}</p>`:''}<button class="add" type="submit" id="stBtn">Save and unlock</button>${LOCK?'<button type="button" id="toLock" style="border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px">Back to password</button>':''}</form>`}
 function showGate(e){$('out').innerHTML=LOCK===null?'':(LOCK&&MODE==='lock')?lockPanel(e):setupPanel(e);const f=$('pw')||$('ghtok');if(f)f.focus()}
 
 function render(){
   const all=sorted(),N=nums(),mains=all.filter(b=>b.main);
   const nxt=all.find(b=>b.stage!=='published');
-  $('stats').innerHTML=!TOK?'Locked':!ready?'Loading your books…':all.length?`<b>${all.length}</b> book${all.length>1?'s':''} · <b>${mains.length}</b> main story · <b>${all.length-mains.length}</b> side ${all.length-mains.length===1?'story':'stories'}${nxt?` · Next up: <b>${esc(nxt.title)}</b>${nxt.target?', '+esc(nxt.target):''}`:''}`:'No books yet';
-  $('addBtn').hidden=!TOK;
+  const RO=!TOK;
+  $('stats').innerHTML=RO&&GATE?'Locked':!ready?'Loading your books…':all.length?`<b>${all.length}</b> book${all.length>1?'s':''} · <b>${mains.length}</b> main story · <b>${all.length-mains.length}</b> side ${all.length-mains.length===1?'story':'stories'}${nxt?` · Next up: <b>${esc(nxt.title)}</b>${nxt.target?', '+esc(nxt.target):''}`:''}`:'No books yet';
+  $('addBtn').hidden=!TOK;$('pubBtn').hidden=!TOK;$('editBtn').hidden=!RO||GATE;
+  const dirty=TOK&&ready&&pubSig(sorted())!==(PUB?pubSig(PUB.books):'');$('pubBtn').classList.toggle('dirty',!!dirty);$('pubBtn').textContent=publishing?'Publishing…':dirty?'Publish changes':'Published';
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
   document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filt));
   const list=all.filter(b=>filt==='all'||(filt==='main'?b.main:!b.main));
   const out=$('out');
-  if(!TOK){if(!$('lockform')&&!$('setform'))showGate('');return}
+  if(RO&&GATE){if(!$('lockform')&&!$('setform'))showGate('');return}
+  out.classList.toggle('ro',RO);
   if(!ready){out.innerHTML='';return}
+  if(!all.length&&RO){out.innerHTML=`<div class="empty"><h2>Nothing to show yet</h2><p>This roadmap hasn't been published yet. Check back soon.</p></div>`;return}
   if(!all.length){out.innerHTML=`<div class="empty"><h2>Start your roadmap</h2><p>Add each book in reading order. Give it a cover, mark whether it belongs to the main story, and track its stage from idea to published.</p><button class="add" type="button" data-new>+ Add your first book</button></div>`;return}
   if(!list.length){out.innerHTML=`<p class="none">No ${filt==='main'?'main story books':'side stories'} yet.</p>`;return}
   const keep=$('road')?$('road').scrollLeft:0;
@@ -284,16 +294,17 @@ function render(){
     let h=`<div class="post"></div><span class="startl">Start</span><svg width="${W}" height="500" viewBox="0 0 ${W} 500" aria-hidden="true"><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>${fin?'':`<path d="M${last+80} ${Y} L${W} ${Y}" fill="none" stroke="var(--panel)" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>`}</svg>${fin?`<div class="post" style="left:${endX-5}px"></div><span class="startl" style="left:${endX-22}px">The end</span>`:''}`;
     items.forEach(({b,x})=>{const m=b.main,y=yAt(x),done=b.stage==='published';
       h+=`<span class="tick ${m?'m':'s'}" style="left:${x}px;top:${y-(m?26:15)}px"></span>`;
-      h+=`<span class="mv" style="left:${x}px;top:${m?y+34:y-74}px"><button type="button" data-mv="-1" data-bid="${esc(b.id)}" aria-label="Move ${esc(b.title||'book')} back">&lsaquo;</button><button type="button" data-mv="1" data-bid="${esc(b.id)}" aria-label="Move ${esc(b.title||'book')} forward">&rsaquo;</button></span>`;
+      if(!RO)h+=`<span class="mv" style="left:${x}px;top:${m?y+34:y-74}px"><button type="button" data-mv="-1" data-bid="${esc(b.id)}" aria-label="Move ${esc(b.title||'book')} back">&lsaquo;</button><button type="button" data-mv="1" data-bid="${esc(b.id)}" aria-label="Move ${esc(b.title||'book')} forward">&rsaquo;</button></span>`;
       h+=`<button class="it ${m?'m':'s'}${done?' done':''}" type="button" data-id="${esc(b.id)}" style="left:${x}px" aria-label="${esc((m?'Book '+N[b.id]:'Side story')+': '+(b.title||'Untitled'))}">${m?'':`<span style="height:${Math.max(0,Math.round(y-Y))}px"></span>`}${cover(b)}<small>${m?'Book '+N[b.id]:'Side story'}${b.final?' · Last book':''}${b.target?' · '+esc(b.target):''}</small><b>${esc(b.title||'Untitled')}</b></button>`;
     });
     if(!fin)h+=`<span class="next" style="left:${last+300}px;top:${Y+40}px">What comes next…</span>`;
-    out.innerHTML=`<div class="roadbar"><span class="hint">Click and drag the road to move along it. Tap a book to edit it, or use &lsaquo; &rsaquo; to move it back or forward.</span><div><button type="button" data-sc="-1" aria-label="Scroll back">&lsaquo;</button><button type="button" data-sc="1" aria-label="Scroll forward">&rsaquo;</button></div></div><div class="road" id="road" tabindex="0" aria-label="Story road"><div class="track" style="width:${W}px">${h}</div></div><div class="key"><span><i style="background:var(--ac)"></i>Main story book</span><span><i style="background:var(--tan)"></i>Side story</span></div>`;
+    out.innerHTML=`<div class="roadbar"><span class="hint">${RO?'Click and drag the road to move along it.':'Click and drag the road to move along it. Tap a book to edit it, or use &lsaquo; &rsaquo; to move it back or forward.'}</span><div><button type="button" data-sc="-1" aria-label="Scroll back">&lsaquo;</button><button type="button" data-sc="1" aria-label="Scroll forward">&rsaquo;</button></div></div><div class="road" id="road" tabindex="0" aria-label="Story road"><div class="track" style="width:${W}px">${h}</div></div><div class="key"><span><i style="background:var(--ac)"></i>Main story book</span><span><i style="background:var(--tan)"></i>Side story</span></div>`;
     const rd=$('road');if(rd&&keep){rd.style.scrollBehavior='auto';rd.scrollLeft=keep;rd.style.scrollBehavior=''}
   }{
     out.insertAdjacentHTML('beforeend',`<h2 class="sth">By stage</h2><div class="board">${STAGES.map(([k,n,c])=>{const l=list.filter(b=>(ST[b.stage]?b.stage:'idea')===k);return `<section class="col" style="--sc:${c}"><h3>${n}<span>${l.length}</span></h3>${l.length?l.map(b=>`<button class="mini ${b.main?'main':''}" type="button" data-id="${esc(b.id)}">${cover(b)}<span><b>${esc(b.title||'Untitled')}</b><small>${b.main?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small></span></button>`).join(''):'<p class="none">Nothing here</p>'}</section>`}).join('')}</div>`);
   }
-  out.insertAdjacentHTML('beforeend','<p class="none" style="margin-top:28px">Saved privately in your GitHub. <button type="button" id="ghoff" style="border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:14px;padding:0">Lock</button></p>');
+  if(RO)return;
+  out.insertAdjacentHTML('beforeend','<p class="none" style="margin-top:28px">'+(PUB&&PUB.published?'Readers see the version you published on '+esc(new Date(PUB.published).toLocaleString('en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))+'.'+(dirty?' You have changes they don\'t see yet: press Publish changes.':''):'Readers can\'t see anything yet: press Publish to share your roadmap.')+' Private notes are never shown to readers. <button type="button" id="ghoff" style="border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:14px;padding:0">Lock</button></p>');
 }
 
 function msg(t){const m=$('msg');m.hidden=!t;m.textContent=t||''}
@@ -342,21 +353,44 @@ async function del(){
 }
 function toast(t,undo){$('tMsg').textContent=t;$('tUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').hidden=true},undo?8000:2200)}
 
+async function getPub(){try{const r=await fetch('public/books.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.books))return {published:j.published,books:j.books.filter(b=>b&&typeof b==='object'&&b.id).map(b=>({id:String(b.id),title:String(b.title||''),series:String(b.series||''),main:!!b.main,final:!!b.final,stage:String(b.stage||'idea'),target:String(b.target||''),order:+b.order||0,cover:String(b.cover||'')}))}}}catch(e){}return null}
+const base=p=>String(p||'').split('/').pop();
+const pubSig=l=>JSON.stringify(l.slice().sort((a,b)=>(a.order??0)-(b.order??0)).map(b=>[b.id,b.title,b.series||'',!!b.main,!!b.final,b.stage,b.target||'',base(b.cover)]));
+const RAPI='https://api.github.com/repos/meshalyafei/Product-Roadmap/contents/';
+async function publish(){
+  if(!TOK||publishing)return;publishing=true;render();
+  try{
+    let have=new Set();const ls=await fetch(RAPI+'public/covers?t='+Date.now(),{headers:hdr(),cache:'no-store'});if(ls.ok)have=new Set((await ls.json()).map(f=>f.name));
+    const list=sorted();
+    for(const b of list){if(!okPath(b.cover))continue;const n=base(b.cover);if(have.has(n))continue;
+      const r=await fetch(API+'/contents/'+b.cover,{headers:hdr('application/vnd.github.raw')});if(!r.ok)throw new Error('cover');const buf=new Uint8Array(await r.arrayBuffer());
+      const u=await fetch(RAPI+'public/covers/'+n,{method:'PUT',headers:hdr(),body:JSON.stringify({message:'Publish book cover',content:b64u(buf)})});if(!u.ok&&u.status!==422)throw new Error('cover');have.add(n)}
+    const pub={published:new Date().toISOString(),books:list.map((b,k)=>({id:b.id,title:b.title||'',series:b.series||'',main:!!b.main,final:!!b.final,stage:b.stage||'idea',target:b.target||'',order:k+1,cover:okPath(b.cover)?'public/covers/'+base(b.cover):''}))};
+    let sha;const g=await fetch(RAPI+'public/books.json?t='+Date.now(),{headers:hdr(),cache:'no-store'});if(g.ok)sha=(await g.json()).sha;
+    const w=await fetch(RAPI+'public/books.json',{method:'PUT',headers:hdr(),body:JSON.stringify({message:'Publish roadmap',content:b64u(JSON.stringify(pub,null,1)),...(sha?{sha}:{})})});
+    if(!w.ok)throw new Error('pub');
+    PUB=pub;toast('Published. Readers see it in about a minute.',false);
+  }catch(e){msg('Publishing did not finish. Check your connection and try again.')}
+  publishing=false;render();
+}
 async function getLock(){try{const r=await fetch('key.enc.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.ct)return j}}catch(e){}
   try{const r=await fetch(SITE+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/vnd.github.raw'}});if(r.ok){const j=await r.json();if(j&&j.ct)return j}}catch(e){}return false}
 async function init(){
-  if(!TOK){LOCK=await getLock();MODE=LOCK?'lock':'setup';ready=true;render();return}
+  PUB=await getPub();
+  if(!TOK){LOCK=await getLock();MODE=LOCK?'lock':'setup';books=PUB?PUB.books.slice():[];ready=true;render();return}
   const timer=setTimeout(()=>msg('Your books are taking a while to load.'),10000);
   try{apply(await load());msg('')}
-  catch(e){if(e.message==='badkey'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;LOCK=await getLock();MODE='setup';ready=true;render();showGate('Your GitHub key no longer works (it may have expired). Make a new one and set your password again.')}else{msg('Your books could not be loaded right now. Check your connection and refresh.');ready=true;render()}}
+  catch(e){if(e.message==='badkey'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;GATE=true;LOCK=await getLock();MODE='setup';ready=true;render();showGate('Your GitHub key no longer works (it may have expired). Make a new one and set your password again.')}else{msg('Your books could not be loaded right now. Check your connection and refresh.');ready=true;render()}}
   clearTimeout(timer);
 }
 
 $('fSt').innerHTML=STAGES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 $('addBtn').addEventListener('click',()=>open(null));
-$('out').addEventListener('click',e=>{const mvb=e.target.closest('[data-mv]');if(mvb){move(+mvb.dataset.mv,mvb.dataset.bid);return}const sc=e.target.closest('[data-sc]');if(sc){const r=$('road');if(r)r.scrollBy({left:+sc.dataset.sc*Math.max(260,r.clientWidth*.7)});return}const c=e.target.closest('[data-id]');if(c)open(c.dataset.id);else if(e.target.closest('[data-new]'))open(null);else if(e.target.id==='ghoff'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;books=[];MODE=LOCK?'lock':'setup';$('out').innerHTML='';render();if(LOCK===null)init()}else if(e.target.id==='toSetup'){MODE='setup';showGate('')}else if(e.target.id==='toLock'){MODE='lock';showGate('')}});
+$('pubBtn').addEventListener('click',publish);
+$('editBtn').addEventListener('click',()=>{GATE=true;MODE=LOCK?'lock':'setup';$('out').innerHTML='';render()});
+$('out').addEventListener('click',e=>{const mvb=e.target.closest('[data-mv]');if(mvb){move(+mvb.dataset.mv,mvb.dataset.bid);return}const sc=e.target.closest('[data-sc]');if(sc){const r=$('road');if(r)r.scrollBy({left:+sc.dataset.sc*Math.max(260,r.clientWidth*.7)});return}const c=e.target.closest('[data-id]');if(c)open(c.dataset.id);else if(e.target.closest('[data-new]'))open(null);else if(e.target.id==='ghoff'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;GATE=false;books=[];ready=false;$('out').innerHTML='';render();init()}else if(e.target.id==='backView'){GATE=false;$('out').innerHTML='';render()}else if(e.target.id==='toSetup'){MODE='setup';showGate('')}else if(e.target.id==='toLock'){MODE='lock';showGate('')}});
 $('out').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,remember=$('rem')&&$('rem').checked;
-  const done=t=>{TOK=t;if(remember){try{localStorage.setItem(KEY,t)}catch(_){}}$('out').innerHTML='';ready=false;render();init()};
+  const done=t=>{TOK=t;GATE=false;if(remember){try{localStorage.setItem(KEY,t)}catch(_){}}$('out').innerHTML='';ready=false;render();init()};
   if(f.id==='lockform'){const b=$('lkBtn');b.disabled=true;b.textContent='Unlocking…';let t;try{t=await unlockTok(LOCK,$('pw').value)}catch(x){showGate('That password did not work. Try again.');return}done(t);return}
   if(f.id==='setform'){const t=$('ghtok').value.trim(),p1=$('np1').value,p2=$('np2').value;
     if(p1.length<8)return showGate('Choose a password with at least 8 characters.');if(p1!==p2)return showGate('The two passwords are not the same.');
