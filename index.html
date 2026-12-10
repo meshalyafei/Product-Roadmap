@@ -23,7 +23,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 .band{padding-inline:max(5vw,16px)}
-.wrap{max-width:1100px;margin:0 auto}
+.wrap{max-width:1760px;margin:0 auto}
 header{padding-block:28px 0;border-bottom:3px solid var(--ink)}
 .mast{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px}
 h1{font:900 clamp(38px,7vw,60px)/1 Archivo,sans-serif;letter-spacing:-.03em;margin:0}
@@ -74,7 +74,11 @@ main{padding-block:28px 56px}
 .roadbar .hint{color:var(--mute);font-size:14px}
 .roadbar div{display:flex;gap:6px}
 .roadbar button{min-width:44px;min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--card);font-size:20px;cursor:pointer}
-.road{overflow-x:auto;overflow-y:hidden;border-radius:16px;background:var(--panel);scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.road{overflow-x:auto;overflow-y:hidden;border-radius:16px;background:var(--panel);scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.road::-webkit-scrollbar{display:none}
+.road.drag{cursor:grabbing;scroll-behavior:auto}
+.road.drag .it{cursor:grabbing}
+.road img{-webkit-user-drag:none;user-drag:none}
 .track{position:relative;height:500px}
 .track>svg{position:absolute;inset:0;pointer-events:none}
 .post{position:absolute;left:44px;top:250px;width:10px;height:80px;border-radius:3px;background:var(--ink)}
@@ -286,7 +290,7 @@ function render(){
       h+=`<button class="it ${m?'m':'s'}${done?' done':''}" type="button" data-id="${esc(b.id)}" style="left:${x}px" aria-label="${esc((m?'Book '+N[b.id]:'Side story')+': '+(b.title||'Untitled'))}">${m?'':`<span style="height:${Math.max(0,Math.round(y-Y))}px"></span>`}${cover(b)}<small>${m?'Book '+N[b.id]:'Side story'}${b.final?' · Last book':''}${b.target?' · '+esc(b.target):''}</small><b>${esc(b.title||'Untitled')}</b></button>`;
     });
     if(!fin)h+=`<span class="next" style="left:${last+300}px;top:${Y+40}px">What comes next…</span>`;
-    out.innerHTML=`<div class="roadbar"><span class="hint">Scroll sideways along the road. Tap a book to edit it, or use &lsaquo; &rsaquo; to move it back or forward.</span><div><button type="button" data-sc="-1" aria-label="Scroll back">&lsaquo;</button><button type="button" data-sc="1" aria-label="Scroll forward">&rsaquo;</button></div></div><div class="road" id="road" tabindex="0" aria-label="Story road"><div class="track" style="width:${W}px">${h}</div></div><div class="key"><span><i style="background:var(--ac)"></i>Main story book</span><span><i style="background:var(--tan)"></i>Side story</span></div>`;
+    out.innerHTML=`<div class="roadbar"><span class="hint">Click and drag the road to move along it. Tap a book to edit it, or use &lsaquo; &rsaquo; to move it back or forward.</span><div><button type="button" data-sc="-1" aria-label="Scroll back">&lsaquo;</button><button type="button" data-sc="1" aria-label="Scroll forward">&rsaquo;</button></div></div><div class="road" id="road" tabindex="0" aria-label="Story road"><div class="track" style="width:${W}px">${h}</div></div><div class="key"><span><i style="background:var(--ac)"></i>Main story book</span><span><i style="background:var(--tan)"></i>Side story</span></div>`;
   }else{
     out.innerHTML=`<div class="board">${STAGES.map(([k,n,c])=>{const l=list.filter(b=>(ST[b.stage]?b.stage:'idea')===k);return `<section class="col" style="--sc:${c}"><h3>${n}<span>${l.length}</span></h3>${l.length?l.map(b=>`<button class="mini ${b.main?'main':''}" type="button" data-id="${esc(b.id)}">${cover(b)}<span><b>${esc(b.title||'Untitled')}</b><small>${b.main?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small></span></button>`).join(''):'<p class="none">Nothing here</p>'}</section>`}).join('')}</div>`;
   }
@@ -378,6 +382,11 @@ $('cvRm').addEventListener('click',()=>{pend=null;if(pendUrl)URL.revokeObjectURL
 $('upBtn').addEventListener('click',()=>move(-1));$('dnBtn').addEventListener('click',()=>move(1));
 $('delBtn').addEventListener('click',del);
 $('tUndo').addEventListener('click',async()=>{if(!lastDel)return;const {id,...doc}=lastDel;lastDel=null;$('toast').hidden=true;try{await saveAll(st=>{st.books[id]=doc},'Restore book')}catch(x){msg('That book could not be restored.')}});
+let DR=null,noClick=false;
+$('out').addEventListener('pointerdown',e=>{const r=e.target.closest('#road');if(!r||e.pointerType!=='mouse'||e.button!==0||e.target.closest('.mv'))return;DR={r,x:e.clientX,s:r.scrollLeft,moved:false};e.preventDefault()});
+window.addEventListener('pointermove',e=>{if(!DR)return;const dx=e.clientX-DR.x;if(!DR.moved&&Math.abs(dx)>5){DR.moved=true;DR.r.classList.add('drag')}if(DR.moved)DR.r.scrollLeft=DR.s-dx});
+window.addEventListener('pointerup',()=>{if(!DR)return;if(DR.moved){noClick=true;setTimeout(()=>noClick=false,0)}DR.r.classList.remove('drag');DR=null});
+document.addEventListener('click',e=>{if(noClick){e.stopPropagation();e.preventDefault();noClick=false}},true);
 $('out').addEventListener('keydown',e=>{if(e.target.id!=='road')return;if(e.key==='ArrowRight')e.target.scrollBy({left:260});if(e.key==='ArrowLeft')e.target.scrollBy({left:-260})});
 render();init();
 }
