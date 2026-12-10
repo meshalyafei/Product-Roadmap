@@ -16,9 +16,10 @@
    COLOUR warm earth: sand ground, dark-brown ink, terracotta main story line, olive side stories
    TYPE Archivo 900 titles (same as the M Y daily) + Inter text
    LAYOUT modest masthead with counts and Add, view tabs, then the spine full width; dialog for editing */
-:root{color-scheme:light dark;--bg:light-dark(#f3ebdd,#1c1612);--ink:light-dark(#2b2118,#f1e7d8);--mute:light-dark(#76655a,#b4a493);--rule:light-dark(#dccdb7,#3a2e25);--panel:light-dark(#e9dcc7,#2a211b);--ac:light-dark(#b5532a,#e07a4a);--side:light-dark(#6b7a4b,#a3b37c);--card:light-dark(#faf5ec,#241c17)}
+:root{color-scheme:light dark;--bg:light-dark(#f3ebdd,#1c1612);--ink:light-dark(#2b2118,#f1e7d8);--mute:light-dark(#76655a,#b4a493);--rule:light-dark(#dccdb7,#3a2e25);--panel:light-dark(#e9dcc7,#2a211b);--ac:light-dark(#b5532a,#e07a4a);--side:light-dark(#6b7a4b,#a3b37c);--card:light-dark(#faf5ec,#241c17);--tan:light-dark(#b8895f,#c9a27a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 .band{padding-inline:max(5vw,16px)}
@@ -68,6 +69,39 @@ main{padding-block:28px 56px}
 .empty{text-align:center;padding:48px 16px;border:2px dashed var(--rule);border-radius:16px}
 .empty h2{font:900 30px/1.1 Archivo,sans-serif;margin:0 0 8px}
 .empty p{color:var(--mute);margin:0 auto 18px;max-width:440px}
+/* road view */
+.roadbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.roadbar .hint{color:var(--mute);font-size:14px}
+.roadbar div{display:flex;gap:6px}
+.roadbar button{min-width:44px;min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--card);font-size:20px;cursor:pointer}
+.road{overflow-x:auto;overflow-y:hidden;border-radius:16px;background:var(--panel);scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.track{position:relative;height:500px}
+.track>svg{position:absolute;inset:0;pointer-events:none}
+.post{position:absolute;left:44px;top:254px;width:10px;height:80px;border-radius:3px;background:var(--ink)}
+.startl{position:absolute;left:24px;top:342px;font:700 15px/1 Archivo,sans-serif}
+.tick{position:absolute;width:8px;border-radius:4px;transform:translateX(-50%)}
+.tick.m{height:52px;background:var(--ac)}
+.tick.s{height:30px;width:6px;background:var(--tan)}
+.it{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border:0;background:none;padding:6px;border-radius:12px;cursor:pointer}
+.it:hover{background:color-mix(in srgb,var(--card) 70%,transparent)}
+.it.m{width:168px;bottom:240px}
+.it.s{width:118px;top:318px}
+.it .cv{width:96px;box-shadow:0 8px 18px rgb(60 30 10/.28)}
+.it.s .cv{width:64px}
+.it .ph{font-size:12px}
+.it.s .ph{font-size:10px;padding:5px}
+.it b{font:700 15px/1.15 Archivo,sans-serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.it.s b{font-size:13px}
+.it small{font-size:12px;font-weight:600;color:var(--ac)}
+.it.s small{color:var(--tan)}
+.it.done .cv{filter:saturate(.75)}
+.xm{position:absolute;width:40px;height:40px;transform:translate(-50%,-50%);pointer-events:none}
+.xm::before,.xm::after{content:"";position:absolute;left:17px;top:0;width:6px;height:40px;border-radius:3px;background:#c0392b;transform:rotate(45deg)}
+.xm::after{transform:rotate(-45deg)}
+.now{position:absolute;transform:translateX(-50%);font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:#c0392b;color:#fff;white-space:nowrap}
+.next{position:absolute;font-size:14px;font-style:italic;color:var(--mute);white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:6px;height:16px;border-radius:3px;vertical-align:-3px;margin-right:6px}
 /* board view */
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:14px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory}
 .col{scroll-snap-align:start;background:var(--panel);border-radius:12px;padding:12px;border-top:4px solid var(--sc)}
@@ -234,7 +268,20 @@ function render(){
   if(!all.length){out.innerHTML=`<div class="empty"><h2>Start your roadmap</h2><p>Add each book in reading order. Give it a cover, mark whether it belongs to the main story, and track its stage from idea to published.</p><button class="add" type="button" data-new>+ Add your first book</button></div>`;return}
   if(!list.length){out.innerHTML=`<p class="none">No ${filt==='main'?'main story books':'side stories'} yet.</p>`;return}
   if(view==='line'){
-    out.innerHTML=`<ol class="spine">${list.map(b=>{const s=stage(b);return `<li class="bk ${b.main?'main':'side'}"><span class="node" aria-hidden="true">${b.main?N[b.id]:''}</span><button class="card" type="button" data-id="${esc(b.id)}">${cover(b)}<span><span class="kick">${b.main?'Book '+N[b.id]+' · Main story':'Side story'}</span><h3>${esc(b.title||'Untitled')}</h3>${b.series?`<p class="ser">${esc(b.series)}</p>`:''}${b.notes?`<p class="syn">${esc(b.notes)}</p>`:''}<span class="pills"><span class="pill st" style="--sc:${s.c}">${esc(s.n)}</span>${b.target?`<span class="pill">${esc(b.target)}</span>`:''}</span></span></button></li>`}).join('')}</ol>`;
+    const Y=290,items=[];let x=150;
+    list.forEach((b,k)=>{if(k)x+=b.main?240:(list[k-1].main?130:124);items.push({b,x})});
+    const last=items.length?items[items.length-1].x:150,W=last+720,cur_=list.find(b=>b.stage!=='published');
+    const yAt=xx=>Y-4+Math.min(1,xx/(last+80))*8;
+    const path=`M50 ${Y-4} L${last+80} ${Y+4} C${last+260} ${Y+6} ${last+330} ${Y+8} ${last+430} ${Y+14} S${last+540} ${Y+16} ${last+590} ${Y+4} S${last+640} ${Y-6} ${W} ${Y-6}`;
+    let h=`<div class="post"></div><span class="startl">Start</span><svg width="${W}" height="500" viewBox="0 0 ${W} 500" aria-hidden="true"><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M${last+80} ${Y+4} C${last+260} ${Y+6} ${last+330} ${Y+8} ${last+430} ${Y+14} S${last+540} ${Y+16} ${last+590} ${Y+4} S${last+640} ${Y-6} ${W} ${Y-6}" fill="none" stroke="var(--panel)" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/></svg>`;
+    items.forEach(({b,x})=>{const m=b.main,y=yAt(x),isNow=cur_&&cur_.id===b.id,done=b.stage==='published';
+      h+=`<span class="tick ${m?'m':'s'}" style="left:${x}px;top:${y-(m?26:15)}px"></span>`;
+      h+=`<button class="it ${m?'m':'s'}${done?' done':''}" type="button" data-id="${esc(b.id)}" style="left:${x}px" aria-label="${esc((m?'Book '+N[b.id]:'Side story')+': '+(b.title||'Untitled'))}">${m?'':`<span style="height:${Math.max(0,Math.round(y-Y))}px"></span>`}${cover(b)}<small>${m?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small><b>${esc(b.title||'Untitled')}</b></button>`;
+      if(isNow)h+=`<span class="xm" style="left:${x}px;top:${y}px"></span><span class="now" style="left:${x}px;top:${m?y+34:y-52}px">You are here</span>`;
+    });
+    h+=`<span class="next" style="left:${last+300}px;top:${Y+40}px">What comes next…</span>`;
+    out.innerHTML=`<div class="roadbar"><span class="hint">Scroll sideways along the road. Tap a book to edit it.</span><div><button type="button" data-sc="-1" aria-label="Scroll back">&lsaquo;</button><button type="button" data-sc="1" aria-label="Scroll forward">&rsaquo;</button></div></div><div class="road" id="road" tabindex="0" aria-label="Story road"><div class="track" style="width:${W}px">${h}</div></div><div class="key"><span><i style="background:var(--ac)"></i>Main story book</span><span><i style="background:var(--tan)"></i>Side story</span><span><i style="background:#c0392b"></i>You are here (first book not yet published)</span></div>`;
+    const rd=$('road');if(rd&&cur_&&!window.__sc){window.__sc=1;const it=items.find(t=>t.b.id===cur_.id);rd.style.scrollBehavior='auto';rd.scrollLeft=Math.max(0,it.x-rd.clientWidth/2);rd.style.scrollBehavior=''}
   }else{
     out.innerHTML=`<div class="board">${STAGES.map(([k,n,c])=>{const l=list.filter(b=>(ST[b.stage]?b.stage:'idea')===k);return `<section class="col" style="--sc:${c}"><h3>${n}<span>${l.length}</span></h3>${l.length?l.map(b=>`<button class="mini ${b.main?'main':''}" type="button" data-id="${esc(b.id)}">${cover(b)}<span><b>${esc(b.title||'Untitled')}</b><small>${b.main?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small></span></button>`).join(''):'<p class="none">Nothing here</p>'}</section>`}).join('')}</div>`;
   }
@@ -298,7 +345,7 @@ async function init(){
 
 $('fSt').innerHTML=STAGES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 $('addBtn').addEventListener('click',()=>open(null));
-$('out').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)open(c.dataset.id);else if(e.target.closest('[data-new]'))open(null);else if(e.target.id==='ghoff'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;books=[];MODE=LOCK?'lock':'setup';$('out').innerHTML='';render();if(LOCK===null)init()}else if(e.target.id==='toSetup'){MODE='setup';showGate('')}else if(e.target.id==='toLock'){MODE='lock';showGate('')}});
+$('out').addEventListener('click',e=>{const sc=e.target.closest('[data-sc]');if(sc){const r=$('road');if(r)r.scrollBy({left:+sc.dataset.sc*Math.max(260,r.clientWidth*.7)});return}const c=e.target.closest('[data-id]');if(c)open(c.dataset.id);else if(e.target.closest('[data-new]'))open(null);else if(e.target.id==='ghoff'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;books=[];MODE=LOCK?'lock':'setup';$('out').innerHTML='';render();if(LOCK===null)init()}else if(e.target.id==='toSetup'){MODE='setup';showGate('')}else if(e.target.id==='toLock'){MODE='lock';showGate('')}});
 $('out').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,remember=$('rem')&&$('rem').checked;
   const done=t=>{TOK=t;if(remember){try{localStorage.setItem(KEY,t)}catch(_){}}$('out').innerHTML='';ready=false;render();init()};
   if(f.id==='lockform'){const b=$('lkBtn');b.disabled=true;b.textContent='Unlocking…';let t;try{t=await unlockTok(LOCK,$('pw').value)}catch(x){showGate('That password did not work. Try again.');return}done(t);return}
@@ -325,6 +372,7 @@ $('cvRm').addEventListener('click',()=>{pend=null;if(pendUrl)URL.revokeObjectURL
 $('upBtn').addEventListener('click',()=>move(-1));$('dnBtn').addEventListener('click',()=>move(1));
 $('delBtn').addEventListener('click',del);
 $('tUndo').addEventListener('click',async()=>{if(!lastDel)return;const {id,...doc}=lastDel;lastDel=null;$('toast').hidden=true;try{await saveAll(st=>{st.books[id]=doc},'Restore book')}catch(x){msg('That book could not be restored.')}});
+$('out').addEventListener('keydown',e=>{if(e.target.id!=='road')return;if(e.key==='ArrowRight')e.target.scrollBy({left:260});if(e.key==='ArrowLeft')e.target.scrollBy({left:-260})});
 render();init();
 }
 </script>
