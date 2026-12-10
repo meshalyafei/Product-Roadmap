@@ -1,5 +1,5 @@
 {
- "published": "2026-12-10T20:06:06.074Z",
+ "published": "2026-12-10T22:09:46.521Z",
  "books": [
   {
    "id": "bmxhufz813m1s",
@@ -9,8 +9,9 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 1,
-   "cover": ""
+   "cover": "public/covers/bmxhufz813m1s-mxi2tdqo.jpg"
   },
   {
    "id": "bmxhuh2r8lrtp",
@@ -20,6 +21,7 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 2,
    "cover": ""
   },
@@ -31,6 +33,7 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 3,
    "cover": ""
   },
@@ -42,6 +45,7 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 4,
    "cover": ""
   },
@@ -53,6 +57,7 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 5,
    "cover": ""
   },
@@ -64,6 +69,7 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 6,
    "cover": ""
   },
@@ -75,6 +81,7 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 7,
    "cover": ""
   },
@@ -86,6 +93,7 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 8,
    "cover": ""
   },
@@ -97,6 +105,7 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 9,
    "cover": ""
   },
@@ -108,6 +117,7 @@
    "final": false,
    "stage": "idea",
    "target": "",
+   "desc": "",
    "order": 10,
    "cover": ""
   }
