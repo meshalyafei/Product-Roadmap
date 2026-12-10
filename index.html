@@ -114,6 +114,13 @@ main{padding-block:28px 56px}
 .mv button{width:34px;height:34px;border-radius:50%;border:1px solid var(--rule);background:var(--card);font-size:18px;line-height:1;cursor:pointer;color:var(--ink)}
 .mv button:hover{border-color:var(--ac);color:var(--ac)}
 @media(hover:none){.mv{opacity:1}}
+/* map */
+#mapsec{margin-top:44px}
+.mapbox{position:relative;overflow:hidden;aspect-ratio:3/1;border-radius:16px;background:#1b1a1c;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.mapbox.drag{cursor:grabbing}
+.mapbox img{position:absolute;left:0;top:0;width:100%;height:auto;transform-origin:0 0;will-change:transform;-webkit-user-drag:none}
+.mapbox:fullscreen{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh;display:flex;align-items:center}
+@media(max-width:600px){.mapbox{aspect-ratio:3/2}}
 /* board view */
 #vd{width:min(1040px,calc(100vw - 24px))}
 .vdin{position:relative;padding:clamp(20px,3vw,36px)}
@@ -188,7 +195,10 @@ textarea{min-height:90px;resize:vertical}
   </div>
 </div></header>
 
-<main class="band"><div class="wrap"><div id="msg" class="msg" hidden></div><div id="out"></div></div></main>
+<main class="band"><div class="wrap"><div id="msg" class="msg" hidden></div><div id="out"></div>
+<section id="mapsec"><h2 class="sth">World map</h2><div class="roadbar"><span class="hint">Drag to look around. Zoom with the buttons, double-click, or pinch.</span><div><button type="button" id="mzo" aria-label="Zoom out">&minus;</button><button type="button" id="mzi" aria-label="Zoom in">+</button><button type="button" id="mzr" aria-label="Show whole map" style="font-size:14px;padding:0 12px">Fit</button><button type="button" id="mfs" aria-label="Full screen" style="font-size:14px;padding:0 12px">Full screen</button></div></div>
+<div class="mapbox" id="mapbox" tabindex="0" aria-label="World map"><img id="mapimg" src="map.jpg" alt="World map" draggable="false"></div></section>
+</div></main>
 
 <dialog id="dlg" aria-label="Edit book"><form id="frm" novalidate>
   <button class="x" type="button" id="xBtn" aria-label="Close">&times;</button>
@@ -440,6 +450,27 @@ window.addEventListener('pointermove',e=>{if(!DR)return;const dx=e.clientX-DR.x;
 window.addEventListener('pointerup',()=>{if(!DR)return;if(DR.moved){noClick=true;setTimeout(()=>noClick=false,0)}DR.r.classList.remove('drag');DR=null});
 document.addEventListener('click',e=>{if(noClick){e.stopPropagation();e.preventDefault();noClick=false}},true);
 $('out').addEventListener('keydown',e=>{if(e.target.id!=='road')return;if(e.key==='ArrowRight')e.target.scrollBy({left:260});if(e.key==='ArrowLeft')e.target.scrollBy({left:-260})});
+{
+const box=$('mapbox'),im=$('mapimg');let z=1,tx=0,ty=0;const P=new Map();let pinch=null;
+const fitH=()=>box.clientWidth*im.naturalHeight/(im.naturalWidth||3);
+const minZ=()=>Math.max(1,box.clientHeight/(fitH()||1));
+function clamp(){const W=box.clientWidth,H=box.clientHeight,w=W*z,h=fitH()*z;tx=Math.min(0,Math.max(W-w,tx));ty=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,ty));im.style.transform=`translate(${tx}px,${ty}px) scale(${z})`}
+function zoomAt(nz,cx,cy){nz=Math.min(4,Math.max(minZ(),nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;clamp()}
+const ctr=()=>[box.clientWidth/2,box.clientHeight/2];
+im.addEventListener('load',()=>{z=minZ();tx=0;ty=0;clamp()});if(im.complete)setTimeout(()=>{z=minZ();clamp()});
+new ResizeObserver(()=>{if(z<minZ())z=minZ();clamp()}).observe(box);
+$('mzi').addEventListener('click',()=>zoomAt(z*1.5,...ctr()));$('mzo').addEventListener('click',()=>zoomAt(z/1.5,...ctr()));
+$('mzr').addEventListener('click',()=>{z=minZ();tx=0;ty=0;clamp()});
+$('mfs').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():box.requestFullscreen().catch(()=>{})}catch(e){}});
+box.addEventListener('dblclick',e=>{const r=box.getBoundingClientRect();zoomAt(z*2,e.clientX-r.left,e.clientY-r.top)});
+box.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&!document.fullscreenElement)return;e.preventDefault();const r=box.getBoundingClientRect();zoomAt(z*Math.exp(-e.deltaY*.002),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});box.classList.add('drag');if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z}}});
+box.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(P.size===2&&pinch){const [a,b]=[...P.values()],r=box.getBoundingClientRect();zoomAt(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}else{tx+=dx;ty+=dy;clamp()}});
+const up=e=>{P.delete(e.pointerId);if(P.size<2)pinch=null;if(!P.size)box.classList.remove('drag')};
+box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+box.addEventListener('keydown',e=>{const k={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key];if(k){e.preventDefault();tx+=k[0];ty+=k[1];clamp()}if(e.key==='+'||e.key==='=')zoomAt(z*1.5,...ctr());if(e.key==='-')zoomAt(z/1.5,...ctr())});
+}
 render();init();
 }
 </script>
