@@ -102,6 +102,11 @@ main{padding-block:28px 56px}
 .next{position:absolute;font-size:14px;font-style:italic;color:var(--mute);white-space:nowrap}
 .key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mute)}
 .key i{display:inline-block;width:6px;height:16px;border-radius:3px;vertical-align:-3px;margin-right:6px}
+.mv{position:absolute;transform:translateX(-50%);display:flex;gap:4px;opacity:.55;transition:opacity .15s}
+.mv:hover,.mv:focus-within{opacity:1}
+.mv button{width:34px;height:34px;border-radius:50%;border:1px solid var(--rule);background:var(--card);font-size:18px;line-height:1;cursor:pointer;color:var(--ink)}
+.mv button:hover{border-color:var(--ac);color:var(--ac)}
+@media(hover:none){.mv{opacity:1}}
 /* board view */
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:14px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory}
 .col{scroll-snap-align:start;background:var(--panel);border-radius:12px;padding:12px;border-top:4px solid var(--sc)}
@@ -181,6 +186,7 @@ textarea{min-height:90px;resize:vertical}
     <label>Title<input type="text" id="fT" maxlength="120" required placeholder="Book title"></label>
     <label>Series or part<input type="text" id="fS" maxlength="120" placeholder="e.g. Part one of the saga"></label>
     <label class="tog"><input type="checkbox" id="fM"><span>Main story book<small>Sits on the main story line and gets a book number</small></span></label>
+    <label class="tog"><input type="checkbox" id="fF"><span>Last book<small>The road ends at this book, with no line after it</small></span></label>
     <div class="two">
       <label>Stage<select id="fSt"></select></label>
       <label>Target<input type="text" id="fD" maxlength="40" placeholder="e.g. Summer 2027"></label>
@@ -189,7 +195,7 @@ textarea{min-height:90px;resize:vertical}
   </div>
   <p class="err" id="fErr" hidden></p>
   <div class="acts">
-    <div><button class="ghost" type="button" id="upBtn">&uarr; Earlier</button><button class="ghost" type="button" id="dnBtn">&darr; Later</button><button class="ghost del" type="button" id="delBtn">Remove book</button></div>
+    <div><button class="ghost" type="button" id="upBtn">&larr; Move back</button><button class="ghost" type="button" id="dnBtn">Move forward &rarr;</button><button class="ghost del" type="button" id="delBtn">Remove book</button></div>
     <div><button class="ghost" type="button" id="cnBtn">Cancel</button><button class="save" type="submit" id="svBtn">Save</button></div>
   </div>
 </form></dialog>
@@ -270,16 +276,17 @@ function render(){
   if(view==='line'){
     const Y=290,items=[];let x=150;
     list.forEach((b,k)=>{if(k)x+=b.main?240:(list[k-1].main?130:124);items.push({b,x})});
-    const last=items.length?items[items.length-1].x:150,W=last+720,cur_=list.find(b=>b.stage!=='published');
+    const fin=items.find(t=>t.b.final),last=items.length?items[items.length-1].x:150,endX=fin?fin.x+70:0,W=fin?Math.max(endX,last)+140:last+720,cur_=list.find(b=>b.stage!=='published');
     const yAt=()=>Y;
-    const path=`M50 ${Y} L${W} ${Y}`;
-    let h=`<div class="post"></div><span class="startl">Start</span><svg width="${W}" height="500" viewBox="0 0 ${W} 500" aria-hidden="true"><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M${last+80} ${Y} L${W} ${Y}" fill="none" stroke="var(--panel)" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/></svg>`;
+    const path=`M50 ${Y} L${fin?endX:W} ${Y}`;
+    let h=`<div class="post"></div><span class="startl">Start</span><svg width="${W}" height="500" viewBox="0 0 ${W} 500" aria-hidden="true"><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>${fin?'':`<path d="M${last+80} ${Y} L${W} ${Y}" fill="none" stroke="var(--panel)" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>`}</svg>${fin?`<div class="post" style="left:${endX-5}px"></div><span class="startl" style="left:${endX-22}px">The end</span>`:''}`;
     items.forEach(({b,x})=>{const m=b.main,y=yAt(x),done=b.stage==='published';
       h+=`<span class="tick ${m?'m':'s'}" style="left:${x}px;top:${y-(m?26:15)}px"></span>`;
-      h+=`<button class="it ${m?'m':'s'}${done?' done':''}" type="button" data-id="${esc(b.id)}" style="left:${x}px" aria-label="${esc((m?'Book '+N[b.id]:'Side story')+': '+(b.title||'Untitled'))}">${m?'':`<span style="height:${Math.max(0,Math.round(y-Y))}px"></span>`}${cover(b)}<small>${m?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small><b>${esc(b.title||'Untitled')}</b></button>`;
+      h+=`<span class="mv" style="left:${x}px;top:${m?y+34:y-74}px"><button type="button" data-mv="-1" data-bid="${esc(b.id)}" aria-label="Move ${esc(b.title||'book')} back">&lsaquo;</button><button type="button" data-mv="1" data-bid="${esc(b.id)}" aria-label="Move ${esc(b.title||'book')} forward">&rsaquo;</button></span>`;
+      h+=`<button class="it ${m?'m':'s'}${done?' done':''}" type="button" data-id="${esc(b.id)}" style="left:${x}px" aria-label="${esc((m?'Book '+N[b.id]:'Side story')+': '+(b.title||'Untitled'))}">${m?'':`<span style="height:${Math.max(0,Math.round(y-Y))}px"></span>`}${cover(b)}<small>${m?'Book '+N[b.id]:'Side story'}${b.final?' · Last book':''}${b.target?' · '+esc(b.target):''}</small><b>${esc(b.title||'Untitled')}</b></button>`;
     });
-    h+=`<span class="next" style="left:${last+300}px;top:${Y+40}px">What comes next…</span>`;
-    out.innerHTML=`<div class="roadbar"><span class="hint">Scroll sideways along the road. Tap a book to edit it.</span><div><button type="button" data-sc="-1" aria-label="Scroll back">&lsaquo;</button><button type="button" data-sc="1" aria-label="Scroll forward">&rsaquo;</button></div></div><div class="road" id="road" tabindex="0" aria-label="Story road"><div class="track" style="width:${W}px">${h}</div></div><div class="key"><span><i style="background:var(--ac)"></i>Main story book</span><span><i style="background:var(--tan)"></i>Side story</span></div>`;
+    if(!fin)h+=`<span class="next" style="left:${last+300}px;top:${Y+40}px">What comes next…</span>`;
+    out.innerHTML=`<div class="roadbar"><span class="hint">Scroll sideways along the road. Tap a book to edit it, or use &lsaquo; &rsaquo; to move it back or forward.</span><div><button type="button" data-sc="-1" aria-label="Scroll back">&lsaquo;</button><button type="button" data-sc="1" aria-label="Scroll forward">&rsaquo;</button></div></div><div class="road" id="road" tabindex="0" aria-label="Story road"><div class="track" style="width:${W}px">${h}</div></div><div class="key"><span><i style="background:var(--ac)"></i>Main story book</span><span><i style="background:var(--tan)"></i>Side story</span></div>`;
   }else{
     out.innerHTML=`<div class="board">${STAGES.map(([k,n,c])=>{const l=list.filter(b=>(ST[b.stage]?b.stage:'idea')===k);return `<section class="col" style="--sc:${c}"><h3>${n}<span>${l.length}</span></h3>${l.length?l.map(b=>`<button class="mini ${b.main?'main':''}" type="button" data-id="${esc(b.id)}">${cover(b)}<span><b>${esc(b.title||'Untitled')}</b><small>${b.main?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small></span></button>`).join(''):'<p class="none">Nothing here</p>'}</section>`}).join('')}</div>`;
   }
@@ -293,7 +300,7 @@ function open(id){
   cur=id?books.find(b=>b.id===id):null;pend=null;if(pendUrl)URL.revokeObjectURL(pendUrl);pendUrl='';dropCover=false;
   const b=cur||{};
   $('fTitle').textContent=cur?'Edit book':'Add a book';
-  $('fT').value=b.title||'';$('fS').value=b.series||'';$('fM').checked=cur?!!b.main:true;$('fSt').value=ST[b.stage]?b.stage:'idea';$('fD').value=b.target||'';$('fN').value=b.notes||'';
+  $('fT').value=b.title||'';$('fS').value=b.series||'';$('fM').checked=cur?!!b.main:true;$('fF').checked=!!b.final;$('fSt').value=ST[b.stage]?b.stage:'idea';$('fD').value=b.target||'';$('fN').value=b.notes||'';
   $('delBtn').hidden=$('upBtn').hidden=$('dnBtn').hidden=!cur;disarm();
   $('fErr').hidden=true;$('svBtn').disabled=false;$('svBtn').textContent='Save';
   prev();$('dlg').showModal();$('fT').focus();
@@ -312,16 +319,17 @@ async function save(e){
   try{
     const isNew=!cur,id=cur?cur.id:newId();let cv=cur?cur.cover||'':'';
     if(pend){$('svBtn').textContent='Uploading cover…';cv=await upCover(await shrink(pend),id);$('svBtn').textContent='Saving…'}else if(dropCover)cv='';
-    const now=new Date().toISOString(),f={title,series:$('fS').value.trim(),main:$('fM').checked,stage:$('fSt').value,target:$('fD').value.trim(),notes:$('fN').value.trim(),cover:cv,updated:now};
-    await saveAll(st=>{const old=st.books[id];if(old)Object.assign(old,f);else st.books[id]={...f,created:now,order:Math.max(0,...Object.values(st.books).map(b=>+b.order||0))+1}},(isNew?'Add':'Update')+' book: '+title.slice(0,60));
+    const now=new Date().toISOString(),f={title,series:$('fS').value.trim(),main:$('fM').checked,final:$('fF').checked,stage:$('fSt').value,target:$('fD').value.trim(),notes:$('fN').value.trim(),cover:cv,updated:now};
+    await saveAll(st=>{if(f.final)Object.values(st.books).forEach(o=>{if(o)o.final=false});const old=st.books[id];if(old)Object.assign(old,f);else st.books[id]={...f,created:now,order:Math.max(0,...Object.values(st.books).map(b=>+b.order||0))+1}},(isNew?'Add':'Update')+' book: '+title.slice(0,60));
     close();
   }catch(x){err(x&&x.message==='badkey'?'Your key no longer works. Disconnect and add a new one.':'That could not be saved. Check your connection and try again.');$('svBtn').disabled=false;$('svBtn').textContent='Save'}
 }
 function err(t){$('fErr').textContent=t;$('fErr').hidden=false}
-async function move(d){
-  if(!cur)return;const l=sorted(),i=l.findIndex(b=>b.id===cur.id),j=i+d;if(j<0||j>=l.length)return;
+let moving=false;
+async function move(d,id){
+  id=id||(cur&&cur.id);if(!id||moving)return;const l=sorted(),i=l.findIndex(b=>b.id===id),j=i+d;if(j<0||j>=l.length)return;
   const a=l[i].id,b=l[j].id;
-  try{await saveAll(st=>{const L=Object.entries(st.books).sort((x,y)=>(x[1].order??0)-(y[1].order??0));L.forEach(([,v],k)=>v.order=k+1);const A=st.books[a],B=st.books[b];if(A&&B){const t=A.order;A.order=B.order;B.order=t}},'Reorder books');toast('Moved '+(d<0?'earlier':'later'),false)}catch(x){err('That could not be moved. Try again.')}
+  moving=true;toast('Moving…',false);try{await saveAll(st=>{const L=Object.entries(st.books).sort((x,y)=>(x[1].order??0)-(y[1].order??0));L.forEach(([,v],k)=>v.order=k+1);const A=st.books[a],B=st.books[b];if(A&&B){const t=A.order;A.order=B.order;B.order=t}},'Reorder books');toast('Moved '+(d<0?'back':'forward'),false)}catch(x){if($('dlg').open)err('That could not be moved. Try again.');else msg('That could not be moved. Try again.')}finally{moving=false}
 }
 function disarm(){clearTimeout(armTimer);const d=$('delBtn');d.classList.remove('arm');d.textContent='Remove book'}
 async function del(){
@@ -343,7 +351,7 @@ async function init(){
 
 $('fSt').innerHTML=STAGES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 $('addBtn').addEventListener('click',()=>open(null));
-$('out').addEventListener('click',e=>{const sc=e.target.closest('[data-sc]');if(sc){const r=$('road');if(r)r.scrollBy({left:+sc.dataset.sc*Math.max(260,r.clientWidth*.7)});return}const c=e.target.closest('[data-id]');if(c)open(c.dataset.id);else if(e.target.closest('[data-new]'))open(null);else if(e.target.id==='ghoff'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;books=[];MODE=LOCK?'lock':'setup';$('out').innerHTML='';render();if(LOCK===null)init()}else if(e.target.id==='toSetup'){MODE='setup';showGate('')}else if(e.target.id==='toLock'){MODE='lock';showGate('')}});
+$('out').addEventListener('click',e=>{const mvb=e.target.closest('[data-mv]');if(mvb){move(+mvb.dataset.mv,mvb.dataset.bid);return}const sc=e.target.closest('[data-sc]');if(sc){const r=$('road');if(r)r.scrollBy({left:+sc.dataset.sc*Math.max(260,r.clientWidth*.7)});return}const c=e.target.closest('[data-id]');if(c)open(c.dataset.id);else if(e.target.closest('[data-new]'))open(null);else if(e.target.id==='ghoff'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;books=[];MODE=LOCK?'lock':'setup';$('out').innerHTML='';render();if(LOCK===null)init()}else if(e.target.id==='toSetup'){MODE='setup';showGate('')}else if(e.target.id==='toLock'){MODE='lock';showGate('')}});
 $('out').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,remember=$('rem')&&$('rem').checked;
   const done=t=>{TOK=t;if(remember){try{localStorage.setItem(KEY,t)}catch(_){}}$('out').innerHTML='';ready=false;render();init()};
   if(f.id==='lockform'){const b=$('lkBtn');b.disabled=true;b.textContent='Unlocking…';let t;try{t=await unlockTok(LOCK,$('pw').value)}catch(x){showGate('That password did not work. Try again.');return}done(t);return}
