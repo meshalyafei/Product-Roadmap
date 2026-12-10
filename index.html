@@ -32,7 +32,7 @@ h1{font:900 clamp(38px,7vw,60px)/1 Archivo,sans-serif;letter-spacing:-.03em;marg
 .add{min-height:46px;padding:0 20px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 .add:hover{background:var(--ac);color:#fff}
 .add{background:var(--ac);color:#fff}.add:hover{background:color-mix(in srgb,var(--ac) 80%,#000)}
-.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:20px}
+.bar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 16px;margin-top:20px}
 .tabs{display:flex;gap:6px}
 .tabs button{min-height:44px;padding:0 16px;border:1px solid var(--rule);border-bottom:0;border-radius:8px 8px 0 0;background:var(--panel);font-weight:600;cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -112,6 +112,7 @@ main{padding-block:28px 56px}
 .mv button:hover{border-color:var(--ac);color:var(--ac)}
 @media(hover:none){.mv{opacity:1}}
 /* board view */
+.sth{font:900 clamp(26px,3vw,34px)/1.1 Archivo,sans-serif;letter-spacing:-.02em;margin:44px 0 14px}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:14px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory}
 .col{scroll-snap-align:start;background:var(--panel);border-radius:12px;padding:12px;border-top:4px solid var(--sc)}
 .col h3{font:700 16px/1.2 Archivo,sans-serif;margin:0 0 10px;display:flex;justify-content:space-between}
@@ -119,7 +120,7 @@ main{padding-block:28px 56px}
 .mini{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;padding:8px;margin-bottom:8px;border:1px solid var(--rule);border-radius:10px;background:var(--card);cursor:pointer}
 .mini:hover{border-color:var(--ink)}
 .mini b{display:block;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
-.mini .ph{font-size:11px;padding:4px}
+.mini .ph{font-size:0;padding:4px}
 .mini small{color:var(--mute);font-size:13px}
 .mini.main{border-left:4px solid var(--ac)}
 .none{color:var(--mute);font-size:14px;margin:4px 0}
@@ -163,10 +164,6 @@ textarea{min-height:90px;resize:vertical}
     <button class="add" id="addBtn" type="button">+ Add book</button>
   </div>
   <div class="bar">
-    <div class="tabs" role="group" aria-label="View">
-      <button type="button" data-view="line" aria-pressed="true">Story line</button>
-      <button type="button" data-view="board" aria-pressed="false">By stage</button>
-    </div>
     <div class="chips" role="group" aria-label="Show">
       <button type="button" data-f="all" aria-pressed="true">All</button>
       <button type="button" data-f="main" aria-pressed="false">Main story</button>
@@ -277,7 +274,8 @@ function render(){
   if(!ready){out.innerHTML='';return}
   if(!all.length){out.innerHTML=`<div class="empty"><h2>Start your roadmap</h2><p>Add each book in reading order. Give it a cover, mark whether it belongs to the main story, and track its stage from idea to published.</p><button class="add" type="button" data-new>+ Add your first book</button></div>`;return}
   if(!list.length){out.innerHTML=`<p class="none">No ${filt==='main'?'main story books':'side stories'} yet.</p>`;return}
-  if(view==='line'){
+  const keep=$('road')?$('road').scrollLeft:0;
+  {
     const Y=290,items=[];let x=150;
     list.forEach((b,k)=>{if(k)x+=b.main?240:(list[k-1].main?130:124);items.push({b,x})});
     const fin=items.find(t=>t.b.final),last=items.length?items[items.length-1].x:150,endX=fin?fin.x+70:0,W=fin?Math.max(endX,last)+140:last+720,cur_=list.find(b=>b.stage!=='published');
@@ -291,8 +289,9 @@ function render(){
     });
     if(!fin)h+=`<span class="next" style="left:${last+300}px;top:${Y+40}px">What comes next…</span>`;
     out.innerHTML=`<div class="roadbar"><span class="hint">Click and drag the road to move along it. Tap a book to edit it, or use &lsaquo; &rsaquo; to move it back or forward.</span><div><button type="button" data-sc="-1" aria-label="Scroll back">&lsaquo;</button><button type="button" data-sc="1" aria-label="Scroll forward">&rsaquo;</button></div></div><div class="road" id="road" tabindex="0" aria-label="Story road"><div class="track" style="width:${W}px">${h}</div></div><div class="key"><span><i style="background:var(--ac)"></i>Main story book</span><span><i style="background:var(--tan)"></i>Side story</span></div>`;
-  }else{
-    out.innerHTML=`<div class="board">${STAGES.map(([k,n,c])=>{const l=list.filter(b=>(ST[b.stage]?b.stage:'idea')===k);return `<section class="col" style="--sc:${c}"><h3>${n}<span>${l.length}</span></h3>${l.length?l.map(b=>`<button class="mini ${b.main?'main':''}" type="button" data-id="${esc(b.id)}">${cover(b)}<span><b>${esc(b.title||'Untitled')}</b><small>${b.main?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small></span></button>`).join(''):'<p class="none">Nothing here</p>'}</section>`}).join('')}</div>`;
+    const rd=$('road');if(rd&&keep){rd.style.scrollBehavior='auto';rd.scrollLeft=keep;rd.style.scrollBehavior=''}
+  }{
+    out.insertAdjacentHTML('beforeend',`<h2 class="sth">By stage</h2><div class="board">${STAGES.map(([k,n,c])=>{const l=list.filter(b=>(ST[b.stage]?b.stage:'idea')===k);return `<section class="col" style="--sc:${c}"><h3>${n}<span>${l.length}</span></h3>${l.length?l.map(b=>`<button class="mini ${b.main?'main':''}" type="button" data-id="${esc(b.id)}">${cover(b)}<span><b>${esc(b.title||'Untitled')}</b><small>${b.main?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small></span></button>`).join(''):'<p class="none">Nothing here</p>'}</section>`}).join('')}</div>`);
   }
   out.insertAdjacentHTML('beforeend','<p class="none" style="margin-top:28px">Saved privately in your GitHub. <button type="button" id="ghoff" style="border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:14px;padding:0">Lock</button></p>');
 }
@@ -371,7 +370,6 @@ $('out').addEventListener('submit',async e=>{e.preventDefault();const f=e.target
     }catch(x){showGate('Could not reach GitHub. Check your connection and try again.')}
   }
 });
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;render()}));
 document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.f;render()}));
 $('frm').addEventListener('submit',save);
 $('xBtn').addEventListener('click',close);$('cnBtn').addEventListener('click',close);
