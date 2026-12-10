@@ -6,17 +6,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#3b2c20">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE personal and confident, a writer's own plan for their series
    IDEA the spine of a bookshelf: the main story runs down one line, side stories branch off it
    PICTURE the roadmap itself, covers on a vertical story line, numbered main books, branches for side stories
-   COLOUR white ground, black ink, one ember accent for the main story line
+   COLOUR warm earth: sand ground, dark-brown ink, terracotta main story line, olive side stories
    TYPE Archivo 900 titles (same as the M Y daily) + Inter text
    LAYOUT modest masthead with counts and Add, view tabs, then the spine full width; dialog for editing */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111113);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5b5b60,#a8a8b0);--rule:light-dark(#e3e3e6,#2c2c31);--panel:light-dark(#f5f5f7,#1b1b1f);--ac:light-dark(#d9480f,#ff7a3d);--side:light-dark(#64748b,#94a3b8)}
+:root{color-scheme:light dark;--bg:light-dark(#f3ebdd,#1c1612);--ink:light-dark(#2b2118,#f1e7d8);--mute:light-dark(#76655a,#b4a493);--rule:light-dark(#dccdb7,#3a2e25);--panel:light-dark(#e9dcc7,#2a211b);--ac:light-dark(#b5532a,#e07a4a);--side:light-dark(#6b7a4b,#a3b37c);--card:light-dark(#faf5ec,#241c17)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -30,6 +30,7 @@ h1{font:900 clamp(38px,7vw,60px)/1 Archivo,sans-serif;letter-spacing:-.03em;marg
 .stats b{color:var(--ink);font-weight:600}
 .add{min-height:46px;padding:0 20px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 .add:hover{background:var(--ac);color:#fff}
+.add{background:var(--ac);color:#fff}.add:hover{background:color-mix(in srgb,var(--ac) 80%,#000)}
 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:20px}
 .tabs{display:flex;gap:6px}
 .tabs button{min-height:44px;padding:0 16px;border:1px solid var(--rule);border-bottom:0;border-radius:8px 8px 0 0;background:var(--panel);font-weight:600;cursor:pointer}
@@ -48,12 +49,12 @@ main{padding-block:28px 56px}
 .bk.side{padding-left:112px}
 .bk.side .node{left:15px;top:30px;width:16px;height:16px;background:var(--bg);border:3px solid var(--side);box-shadow:0 0 0 4px var(--bg)}
 .bk.side::after{content:"";position:absolute;left:34px;top:37px;width:66px;border-top:3px dashed var(--side)}
-.card{display:grid;grid-template-columns:clamp(84px,14vw,120px) minmax(0,1fr);gap:18px;width:100%;text-align:left;padding:12px;border:1px solid var(--rule);border-radius:12px;background:var(--bg);cursor:pointer;transition:border-color .15s,transform .15s}
+.card{display:grid;grid-template-columns:clamp(84px,14vw,120px) minmax(0,1fr);gap:18px;width:100%;text-align:left;padding:12px;border:1px solid var(--rule);border-radius:12px;background:var(--card);cursor:pointer;transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--ink);transform:translateY(-2px)}
 .bk.main .card{border-left:4px solid var(--ac)}
 .cv{width:100%;aspect-ratio:2/3;border-radius:6px;object-fit:cover;display:block;background:var(--panel);box-shadow:0 6px 16px rgb(0 0 0/.18)}
-.ph{display:flex;align-items:flex-end;padding:8px;color:#fff;font:800 13px/1.15 Archivo,sans-serif;overflow:hidden;overflow-wrap:anywhere;background:linear-gradient(160deg,#3a3a40,#111)}
-.main .ph{background:linear-gradient(160deg,var(--ac),#5a1a04)}
+.ph{display:flex;align-items:flex-end;padding:8px;color:#fff;font:800 13px/1.15 Archivo,sans-serif;overflow:hidden;overflow-wrap:anywhere;background:linear-gradient(160deg,#7a6450,#3b2c20)}
+.main .ph{background:linear-gradient(160deg,var(--ac),#4a1f0e)}
 .kick{font-size:13px;font-weight:600;color:var(--ac)}
 .side .kick{color:var(--side)}
 .card h3{font:700 clamp(20px,3vw,26px)/1.12 Archivo,sans-serif;letter-spacing:-.01em;margin:2px 0 4px;overflow-wrap:anywhere}
@@ -72,7 +73,7 @@ main{padding-block:28px 56px}
 .col{scroll-snap-align:start;background:var(--panel);border-radius:12px;padding:12px;border-top:4px solid var(--sc)}
 .col h3{font:700 16px/1.2 Archivo,sans-serif;margin:0 0 10px;display:flex;justify-content:space-between}
 .col h3 span{color:var(--mute);font-weight:500}
-.mini{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;padding:8px;margin-bottom:8px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);cursor:pointer}
+.mini{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;padding:8px;margin-bottom:8px;border:1px solid var(--rule);border-radius:10px;background:var(--card);cursor:pointer}
 .mini:hover{border-color:var(--ink)}
 .mini b{display:block;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
 .mini .ph{font-size:11px;padding:4px}
@@ -80,7 +81,7 @@ main{padding-block:28px 56px}
 .mini.main{border-left:4px solid var(--ac)}
 .none{color:var(--mute);font-size:14px;margin:4px 0}
 /* dialog */
-dialog{border:0;padding:0;border-radius:14px;width:min(720px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog{border:0;padding:0;border-radius:14px;width:min(720px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
 dialog::backdrop{background:rgb(0 0 0/.55)}
 dialog[open]{animation:pop .2s ease-out}
 @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
@@ -165,7 +166,7 @@ textarea{min-height:90px;resize:vertical}
 {
 // Books are saved in Meshal's private GitHub repo my-lists (roadmap.json + roadmap-covers/), reached with the key kept on this device.
 const REPO='meshalyafei/my-lists',FILE='roadmap.json',CDIR='roadmap-covers',KEY='roadmap-key',API='https://api.github.com/repos/'+REPO,SITE='https://api.github.com/repos/meshalyafei/Product-Roadmap/contents/key.enc.json';
-const STAGES=[['idea','Idea','#a855f7'],['outline','Outlining','#0ea5e9'],['writing','Writing','#f59e0b'],['editing','Editing','#ef4444'],['cover','Cover & design','#ec4899'],['ready','Ready to publish','#14b8a6'],['published','Published','#16a34a']];
+const STAGES=[['idea','Idea','#8c6a8e'],['outline','Outlining','#5f8190'],['writing','Writing','#c8922e'],['editing','Editing','#b5532a'],['cover','Cover & design','#a0644a'],['ready','Ready to publish','#7a8b52'],['published','Published','#4f6b3a']];
 const ST=Object.fromEntries(STAGES.map(([k,n,c])=>[k,{n,c}]));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
