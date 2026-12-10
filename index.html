@@ -164,12 +164,12 @@ textarea{min-height:90px;resize:vertical}
 <script>
 {
 // Books are saved in Meshal's private GitHub repo my-lists (roadmap.json + roadmap-covers/), reached with the key kept on this device.
-const REPO='meshalyafei/my-lists',FILE='roadmap.json',CDIR='roadmap-covers',KEY='my-lists-key',API='https://api.github.com/repos/'+REPO;
+const REPO='meshalyafei/my-lists',FILE='roadmap.json',CDIR='roadmap-covers',KEY='roadmap-key',API='https://api.github.com/repos/'+REPO,SITE='https://api.github.com/repos/meshalyafei/Product-Roadmap/contents/key.enc.json';
 const STAGES=[['idea','Idea','#a855f7'],['outline','Outlining','#0ea5e9'],['writing','Writing','#f59e0b'],['editing','Editing','#ef4444'],['cover','Cover & design','#ec4899'],['ready','Ready to publish','#14b8a6'],['published','Published','#16a34a']];
 const ST=Object.fromEntries(STAGES.map(([k,n,c])=>[k,{n,c}]));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let TOK=null;try{TOK=localStorage.getItem(KEY)}catch(e){}
+let TOK=null,LOCK=null,MODE='lock';try{TOK=localStorage.getItem(KEY)}catch(e){}
 let books=[],SHA=null,ready=false,view='line',filt='all',cur=null,pend=null,pendUrl='',dropCover=false,lastDel=null,tTimer=0,armTimer=0;
 const CV={};// cover path -> blob url ('' while loading)
 const b64u=t=>{const b=typeof t==='string'?new TextEncoder().encode(t):t;let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
@@ -209,18 +209,26 @@ const cover=(b,cls)=>{const s=cvSrc(b);return s?`<img class="cv ${cls||''}" src=
 const stage=b=>ST[b.stage]||ST.idea;
 function nums(){const m={};let i=0;sorted().forEach(b=>{if(b.main)m[b.id]=++i});return m}
 
-function connectPanel(e){return `<div class="empty" style="text-align:left"><h2>Connect your books</h2>${e?`<p class="err" style="margin:0 0 12px">${esc(e)}</p>`:''}<p style="margin:0 0 12px;max-width:none">Your books are saved in your private <b>my-lists</b> repository on GitHub, the same one your M Y lists use. If this device already has your M Y key, it is used automatically.</p><ol style="margin:0 0 16px;padding-left:20px"><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>. Under Repository access pick <b>Only select repositories</b> and choose <b>my-lists</b>. Under Permissions, set <b>Contents</b> to <b>Read and write</b>. Then tap Generate and copy the key.</li><li>Paste it here. It stays on this device only. Don't send it to anyone, including in chat.</li></ol><form id="ghform" style="display:flex;flex-wrap:wrap;gap:8px;padding:0"><input id="ghtok" type="password" required autocomplete="off" placeholder="Paste your key (starts with github_pat_)" aria-label="GitHub key" style="flex:1 1 240px;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);font-size:16px"><button class="add" type="submit">Connect</button></form></div>`}
+const unb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function pwKey(pw,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function lockTok(tok,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await pwKey(pw,salt,600000);const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(tok)));return {v:1,kdf:'PBKDF2-SHA256',iter:600000,salt:b64u(salt),iv:b64u(iv),ct:b64u(ct)}}
+async function unlockTok(L,pw){const k=await pwKey(pw,unb(L.salt),L.iter||600000);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(L.iv)},k,unb(L.ct)))}
+const inp='min-height:48px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);font-size:16px;width:100%';
+const rem=`<label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="rem" checked style="width:20px;height:20px;accent-color:var(--ac)">Remember this device</label>`;
+function lockPanel(e){return `<form id="lockform" class="empty" style="max-width:420px;margin:24px auto;text-align:left;display:grid;gap:12px"><h2>Locked</h2><p style="margin:0;max-width:none">Enter your password to open your roadmap.</p><input type="password" id="pw" autocomplete="current-password" placeholder="Password" required aria-label="Password" style="${inp}">${rem}${e?`<p class="err" role="alert">${esc(e)}</p>`:''}<button class="add" type="submit" id="lkBtn">Unlock</button><button type="button" id="toSetup" style="border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px">Forgot your password or need a new key? Set it up again</button></form>`}
+function setupPanel(e){return `<form id="setform" class="empty" style="max-width:620px;margin:24px auto;text-align:left;display:grid;gap:12px"><h2>Set up your password</h2><p style="margin:0;max-width:none">You do this once. After that you only enter your password, on any device.</p><ol style="margin:0;padding-left:20px"><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>. Under Repository access pick <b>Only select repositories</b> and choose <b>my-lists</b> and <b>Product-Roadmap</b>. Under Permissions, set <b>Contents</b> to <b>Read and write</b>. Set the expiration as long as you like. Tap Generate and copy the key.</li><li>Paste it below and choose a password. Don't send the key or the password to anyone, including in chat.</li></ol><input type="password" id="ghtok" autocomplete="off" required placeholder="GitHub key (starts with github_pat_)" aria-label="GitHub key" style="${inp}"><input type="password" id="np1" autocomplete="new-password" required minlength="8" placeholder="New password (8 characters or more)" aria-label="New password" style="${inp}"><input type="password" id="np2" autocomplete="new-password" required placeholder="Type the password again" aria-label="Repeat password" style="${inp}">${rem}<p class="none" style="margin:0">Use a strong password: the locked key is stored in your public website repo, so a weak password could be guessed.</p>${e?`<p class="err" role="alert">${esc(e)}</p>`:''}<button class="add" type="submit" id="stBtn">Save and unlock</button>${LOCK?'<button type="button" id="toLock" style="border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px">Back to password</button>':''}</form>`}
+function showGate(e){$('out').innerHTML=LOCK===null?'':(LOCK&&MODE==='lock')?lockPanel(e):setupPanel(e);const f=$('pw')||$('ghtok');if(f)f.focus()}
 
 function render(){
   const all=sorted(),N=nums(),mains=all.filter(b=>b.main);
   const nxt=all.find(b=>b.stage!=='published');
-  $('stats').innerHTML=!TOK?'Connect to see your books':!ready?'Loading your books…':all.length?`<b>${all.length}</b> book${all.length>1?'s':''} · <b>${mains.length}</b> main story · <b>${all.length-mains.length}</b> side ${all.length-mains.length===1?'story':'stories'}${nxt?` · Next up: <b>${esc(nxt.title)}</b>${nxt.target?', '+esc(nxt.target):''}`:''}`:'No books yet';
+  $('stats').innerHTML=!TOK?'Locked':!ready?'Loading your books…':all.length?`<b>${all.length}</b> book${all.length>1?'s':''} · <b>${mains.length}</b> main story · <b>${all.length-mains.length}</b> side ${all.length-mains.length===1?'story':'stories'}${nxt?` · Next up: <b>${esc(nxt.title)}</b>${nxt.target?', '+esc(nxt.target):''}`:''}`:'No books yet';
   $('addBtn').hidden=!TOK;
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
   document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filt));
   const list=all.filter(b=>filt==='all'||(filt==='main'?b.main:!b.main));
   const out=$('out');
-  if(!TOK){if(!$('ghform'))out.innerHTML=connectPanel(window.GHERR);return}
+  if(!TOK){if(!$('lockform')&&!$('setform'))showGate('');return}
   if(!ready){out.innerHTML='';return}
   if(!all.length){out.innerHTML=`<div class="empty"><h2>Start your roadmap</h2><p>Add each book in reading order. Give it a cover, mark whether it belongs to the main story, and track its stage from idea to published.</p><button class="add" type="button" data-new>+ Add your first book</button></div>`;return}
   if(!list.length){out.innerHTML=`<p class="none">No ${filt==='main'?'main story books':'side stories'} yet.</p>`;return}
@@ -229,7 +237,7 @@ function render(){
   }else{
     out.innerHTML=`<div class="board">${STAGES.map(([k,n,c])=>{const l=list.filter(b=>(ST[b.stage]?b.stage:'idea')===k);return `<section class="col" style="--sc:${c}"><h3>${n}<span>${l.length}</span></h3>${l.length?l.map(b=>`<button class="mini ${b.main?'main':''}" type="button" data-id="${esc(b.id)}">${cover(b)}<span><b>${esc(b.title||'Untitled')}</b><small>${b.main?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small></span></button>`).join(''):'<p class="none">Nothing here</p>'}</section>`}).join('')}</div>`;
   }
-  out.insertAdjacentHTML('beforeend','<p class="none" style="margin-top:28px">Saved privately in your GitHub. <button type="button" id="ghoff" style="border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:14px;padding:0">Disconnect this device</button></p>');
+  out.insertAdjacentHTML('beforeend','<p class="none" style="margin-top:28px">Saved privately in your GitHub. <button type="button" id="ghoff" style="border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:14px;padding:0">Lock</button></p>');
 }
 
 function msg(t){const m=$('msg');m.hidden=!t;m.textContent=t||''}
@@ -277,20 +285,34 @@ async function del(){
 }
 function toast(t,undo){$('tMsg').textContent=t;$('tUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').hidden=true},undo?8000:2200)}
 
+async function getLock(){try{const r=await fetch('key.enc.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.ct)return j}}catch(e){}
+  try{const r=await fetch(SITE+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/vnd.github.raw'}});if(r.ok){const j=await r.json();if(j&&j.ct)return j}}catch(e){}return false}
 async function init(){
-  if(!TOK){ready=true;render();return}
+  if(!TOK){LOCK=await getLock();MODE=LOCK?'lock':'setup';ready=true;render();return}
   const timer=setTimeout(()=>msg('Your books are taking a while to load.'),10000);
-  try{apply(await load());msg('');window.GHERR=''}
-  catch(e){if(e.message==='badkey'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;window.GHERR='That key does not work with your my-lists repository. Make a new one with the steps below.'}else msg('Your books could not be loaded right now. Check your connection and refresh.');ready=true;render()}
+  try{apply(await load());msg('')}
+  catch(e){if(e.message==='badkey'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;LOCK=await getLock();MODE='setup';ready=true;render();showGate('Your GitHub key no longer works (it may have expired). Make a new one and set your password again.')}else{msg('Your books could not be loaded right now. Check your connection and refresh.');ready=true;render()}}
   clearTimeout(timer);
 }
 
 $('fSt').innerHTML=STAGES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 $('addBtn').addEventListener('click',()=>open(null));
-$('out').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)open(c.dataset.id);else if(e.target.closest('[data-new]'))open(null);else if(e.target.id==='ghoff'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;books=[];render()}});
-$('out').addEventListener('submit',async e=>{if(e.target.id!=='ghform')return;e.preventDefault();const t=$('ghtok').value.trim();if(!t)return;
-  TOK=t;try{const r=await fetch(API,{headers:hdr()});const j=r.ok?await r.json():null;if(!j){TOK=null;window.GHERR='That key does not work with your my-lists repository. Check the steps and try again.';$('out').innerHTML='';render();return}if(!j.private){TOK=null;window.GHERR='The my-lists repository must be private.';$('out').innerHTML='';render();return}}catch(x){TOK=null;window.GHERR='Could not reach GitHub. Check your connection.';$('out').innerHTML='';render();return}
-  try{localStorage.setItem(KEY,t)}catch(_){}ready=false;render();init()});
+$('out').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)open(c.dataset.id);else if(e.target.closest('[data-new]'))open(null);else if(e.target.id==='ghoff'){try{localStorage.removeItem(KEY)}catch(_){}TOK=null;books=[];MODE=LOCK?'lock':'setup';$('out').innerHTML='';render();if(LOCK===null)init()}else if(e.target.id==='toSetup'){MODE='setup';showGate('')}else if(e.target.id==='toLock'){MODE='lock';showGate('')}});
+$('out').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,remember=$('rem')&&$('rem').checked;
+  const done=t=>{TOK=t;if(remember){try{localStorage.setItem(KEY,t)}catch(_){}}$('out').innerHTML='';ready=false;render();init()};
+  if(f.id==='lockform'){const b=$('lkBtn');b.disabled=true;b.textContent='Unlocking…';let t;try{t=await unlockTok(LOCK,$('pw').value)}catch(x){showGate('That password did not work. Try again.');return}done(t);return}
+  if(f.id==='setform'){const t=$('ghtok').value.trim(),p1=$('np1').value,p2=$('np2').value;
+    if(p1.length<8)return showGate('Choose a password with at least 8 characters.');if(p1!==p2)return showGate('The two passwords are not the same.');
+    const b=$('stBtn');b.disabled=true;b.textContent='Checking your key…';
+    const H={'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    try{const r=await fetch(API,{headers:H});const j=r.ok?await r.json():null;if(!j)return showGate('That key does not open your my-lists repository. Check the steps and try again.');if(!j.private)return showGate('The my-lists repository must be private.');
+      const L=await lockTok(t,p1);let sha;const g=await fetch(SITE+'?t='+Date.now(),{headers:H,cache:'no-store'});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)return showGate('That key cannot save to Product-Roadmap. Make sure you picked that repository too, with Contents set to Read and write.');
+      const pr=await fetch(SITE,{method:'PUT',headers:H,body:JSON.stringify({message:'Set roadmap password',content:b64u(JSON.stringify(L,null,1)),...(sha?{sha}:{})})});
+      if(!pr.ok)return showGate('That key cannot save to Product-Roadmap. Make sure you picked that repository too, with Contents set to Read and write.');
+      LOCK=L;done(t);
+    }catch(x){showGate('Could not reach GitHub. Check your connection and try again.')}
+  }
+});
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;render()}));
 document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.f;render()}));
 $('frm').addEventListener('submit',save);
