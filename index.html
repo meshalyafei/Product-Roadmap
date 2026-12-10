@@ -77,7 +77,7 @@ main{padding-block:28px 56px}
 .road{overflow-x:auto;overflow-y:hidden;border-radius:16px;background:var(--panel);scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
 .track{position:relative;height:500px}
 .track>svg{position:absolute;inset:0;pointer-events:none}
-.post{position:absolute;left:44px;top:254px;width:10px;height:80px;border-radius:3px;background:var(--ink)}
+.post{position:absolute;left:44px;top:250px;width:10px;height:80px;border-radius:3px;background:var(--ink)}
 .startl{position:absolute;left:24px;top:342px;font:700 15px/1 Archivo,sans-serif}
 .tick{position:absolute;width:8px;border-radius:4px;transform:translateX(-50%)}
 .tick.m{height:52px;background:var(--ac)}
@@ -271,9 +271,9 @@ function render(){
     const Y=290,items=[];let x=150;
     list.forEach((b,k)=>{if(k)x+=b.main?240:(list[k-1].main?130:124);items.push({b,x})});
     const last=items.length?items[items.length-1].x:150,W=last+720,cur_=list.find(b=>b.stage!=='published');
-    const yAt=xx=>Y-4+Math.min(1,xx/(last+80))*8;
-    const path=`M50 ${Y-4} L${last+80} ${Y+4} C${last+260} ${Y+6} ${last+330} ${Y+8} ${last+430} ${Y+14} S${last+540} ${Y+16} ${last+590} ${Y+4} S${last+640} ${Y-6} ${W} ${Y-6}`;
-    let h=`<div class="post"></div><span class="startl">Start</span><svg width="${W}" height="500" viewBox="0 0 ${W} 500" aria-hidden="true"><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M${last+80} ${Y+4} C${last+260} ${Y+6} ${last+330} ${Y+8} ${last+430} ${Y+14} S${last+540} ${Y+16} ${last+590} ${Y+4} S${last+640} ${Y-6} ${W} ${Y-6}" fill="none" stroke="var(--panel)" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/></svg>`;
+    const yAt=()=>Y;
+    const path=`M50 ${Y} L${W} ${Y}`;
+    let h=`<div class="post"></div><span class="startl">Start</span><svg width="${W}" height="500" viewBox="0 0 ${W} 500" aria-hidden="true"><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M${last+80} ${Y} L${W} ${Y}" fill="none" stroke="var(--panel)" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/></svg>`;
     items.forEach(({b,x})=>{const m=b.main,y=yAt(x),done=b.stage==='published';
       h+=`<span class="tick ${m?'m':'s'}" style="left:${x}px;top:${y-(m?26:15)}px"></span>`;
       h+=`<button class="it ${m?'m':'s'}${done?' done':''}" type="button" data-id="${esc(b.id)}" style="left:${x}px" aria-label="${esc((m?'Book '+N[b.id]:'Side story')+': '+(b.title||'Untitled'))}">${m?'':`<span style="height:${Math.max(0,Math.round(y-Y))}px"></span>`}${cover(b)}<small>${m?'Book '+N[b.id]:'Side story'}${b.target?' · '+esc(b.target):''}</small><b>${esc(b.title||'Untitled')}</b></button>`;
