@@ -116,11 +116,10 @@ main{padding-block:28px 56px}
 @media(hover:none){.mv{opacity:1}}
 /* map */
 #mapsec{margin-top:44px}
-.mapbox{position:relative;overflow:hidden;aspect-ratio:3/1;border-radius:16px;background:#1b1a1c;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.mapbox{position:relative;overflow:hidden;aspect-ratio:6360/4360;border-radius:16px;background:#e9e3d3;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .mapbox.drag{cursor:grabbing}
-.mapbox img{position:absolute;left:0;top:0;width:100%;height:auto;transform-origin:0 0;will-change:transform;-webkit-user-drag:none}
+.mapbox img{position:absolute;left:0;top:0;max-width:none;height:auto;transform-origin:0 0;-webkit-user-drag:none}
 .mapbox:fullscreen{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh;display:flex;align-items:center}
-@media(max-width:600px){.mapbox{aspect-ratio:3/2}}
 /* board view */
 #vd{width:min(1040px,calc(100vw - 24px))}
 .vdin{position:relative;padding:clamp(20px,3vw,36px)}
@@ -197,7 +196,7 @@ textarea{min-height:90px;resize:vertical}
 
 <main class="band"><div class="wrap"><div id="msg" class="msg" hidden></div><div id="out"></div>
 <section id="mapsec"><h2 class="sth">World map</h2><div class="roadbar"><span class="hint">Drag to look around. Zoom with the buttons, double-click, or pinch.</span><div><button type="button" id="mzo" aria-label="Zoom out">&minus;</button><button type="button" id="mzi" aria-label="Zoom in">+</button><button type="button" id="mzr" aria-label="Show whole map" style="font-size:14px;padding:0 12px">Fit</button><button type="button" id="mfs" aria-label="Full screen" style="font-size:14px;padding:0 12px">Full screen</button></div></div>
-<div class="mapbox" id="mapbox" tabindex="0" aria-label="World map"><img id="mapimg" src="map.jpg" alt="World map" draggable="false"></div></section>
+<div class="mapbox" id="mapbox" tabindex="0" aria-label="World map"><img id="mapimg" src="map.svg" alt="World map: Bayn al-Sadee wal-Ghasaq" draggable="false"></div></section>
 </div></main>
 
 <dialog id="dlg" aria-label="Edit book"><form id="frm" novalidate>
@@ -454,8 +453,8 @@ $('out').addEventListener('keydown',e=>{if(e.target.id!=='road')return;if(e.key=
 const box=$('mapbox'),im=$('mapimg');let z=1,tx=0,ty=0;const P=new Map();let pinch=null;
 const fitH=()=>box.clientWidth*im.naturalHeight/(im.naturalWidth||3);
 const minZ=()=>Math.max(1,box.clientHeight/(fitH()||1));
-function clamp(){const W=box.clientWidth,H=box.clientHeight,w=W*z,h=fitH()*z;tx=Math.min(0,Math.max(W-w,tx));ty=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,ty));im.style.transform=`translate(${tx}px,${ty}px) scale(${z})`}
-function zoomAt(nz,cx,cy){nz=Math.min(4,Math.max(minZ(),nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;clamp()}
+function clamp(){const W=box.clientWidth,H=box.clientHeight,w=W*z,h=fitH()*z;tx=Math.min(0,Math.max(W-w,tx));ty=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,ty));im.style.width=w+'px';im.style.transform=`translate(${tx}px,${ty}px)`}
+function zoomAt(nz,cx,cy){nz=Math.min(6,Math.max(minZ(),nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;clamp()}
 const ctr=()=>[box.clientWidth/2,box.clientHeight/2];
 im.addEventListener('load',()=>{z=minZ();tx=0;ty=0;clamp()});if(im.complete)setTimeout(()=>{z=minZ();clamp()});
 new ResizeObserver(()=>{if(z<minZ())z=minZ();clamp()}).observe(box);
