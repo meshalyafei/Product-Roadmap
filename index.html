@@ -454,7 +454,7 @@ const box=$('mapbox'),im=$('mapimg');let z=1,tx=0,ty=0;const P=new Map();let pin
 const fitH=()=>box.clientWidth*im.naturalHeight/(im.naturalWidth||3);
 const minZ=()=>Math.max(1,box.clientHeight/(fitH()||1));
 function clamp(){const W=box.clientWidth,H=box.clientHeight,w=W*z,h=fitH()*z;tx=Math.min(0,Math.max(W-w,tx));ty=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,ty));im.style.width=w+'px';im.style.transform=`translate(${tx}px,${ty}px)`}
-function zoomAt(nz,cx,cy){nz=Math.min(6,Math.max(minZ(),nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;clamp()}
+function zoomAt(nz,cx,cy){nz=Math.min(10,Math.max(minZ(),nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;clamp()}
 const ctr=()=>[box.clientWidth/2,box.clientHeight/2];
 im.addEventListener('load',()=>{z=minZ();tx=0;ty=0;clamp()});if(im.complete)setTimeout(()=>{z=minZ();clamp()});
 new ResizeObserver(()=>{if(z<minZ())z=minZ();clamp()}).observe(box);
