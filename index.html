@@ -454,10 +454,10 @@ const box=$('mapbox'),im=$('mapimg');let z=1,tx=0,ty=0;const P=new Map();let pin
 const fitH=()=>box.clientWidth*im.naturalHeight/(im.naturalWidth||3);
 const minZ=()=>Math.max(1,box.clientHeight/(fitH()||1));
 function clamp(){const W=box.clientWidth,H=box.clientHeight,w=W*z,h=fitH()*z;tx=Math.min(0,Math.max(W-w,tx));ty=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,ty));im.style.width=w+'px';im.style.transform=`translate(${tx}px,${ty}px)`;wantHi()}
-function zoomAt(nz,cx,cy){nz=Math.min(10,Math.max(minZ(),nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;clamp()}
+function zoomAt(nz,cx,cy){nz=Math.min(MAPS[cur].mz||10,Math.max(minZ(),nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;clamp()}
 const ctr=()=>[box.clientWidth/2,box.clientHeight/2];
 
-const MAPS=[{id:'mvA',low:'map.webp',key:'a',pw:3000,lv:[1024,2048,4096,8192,16384]},{id:'mvB',low:'map-detailed.webp',key:'b',pw:3000,lv:[1024,2048,4096,8192,16384]},{id:'mvC',low:'map-political.webp',key:'c',pw:2560,lv:[1024,2048,4096,8192]}];let cur=0,resetZ=true;const TL=document.createElement('div');TL.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';box.appendChild(TL);const TC=new Map();
+const MAPS=[{id:'mvA',low:'map.webp',key:'a',pw:3000,lv:[1024,2048,4096,8192,16384]},{id:'mvB',low:'map-detailed.webp',key:'b',pw:3000,lv:[1024,2048,4096,8192,16384]},{id:'mvC',low:'map-political.webp',key:'c',pw:2560,lv:[1024,2048,4096,8192,16384],mz:24}];let cur=0,resetZ=true;const TL=document.createElement('div');TL.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';box.appendChild(TL);const TC=new Map();
 im.addEventListener('load',()=>{if(!resetZ)return;resetZ=false;if(im.naturalWidth)box.style.aspectRatio=im.naturalWidth+'/'+im.naturalHeight;z=minZ();tx=0;ty=0;clamp()});
 function wantHi(){if(typeof MAPS==='undefined')return;const m=MAPS[cur],T=512;if(!im.naturalWidth)return;const W=box.clientWidth,H=box.clientHeight,w=W*z,need=w*Math.min(2,window.devicePixelRatio||1);const keep=new Set();
   if(need>m.pw*1.05){const L=m.lv.find(v=>v>=need)||m.lv[m.lv.length-1],Lh=Math.round(L*im.naturalHeight/im.naturalWidth),s=w/L;
