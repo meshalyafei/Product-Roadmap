@@ -195,7 +195,7 @@ textarea{min-height:90px;resize:vertical}
 </div></header>
 
 <main class="band"><div class="wrap"><div id="msg" class="msg" hidden></div><div id="out"></div>
-<section id="mapsec"><h2 class="sth">World map</h2><div class="roadbar"><span class="hint">Drag to look around. Zoom with the buttons, double-click, or pinch.</span><div><button type="button" id="mzo" aria-label="Zoom out">&minus;</button><button type="button" id="mzi" aria-label="Zoom in">+</button><button type="button" id="mzr" aria-label="Show whole map" style="font-size:14px;padding:0 12px">Fit</button><button type="button" id="mfs" aria-label="Full screen" style="font-size:14px;padding:0 12px">Full screen</button></div></div>
+<section id="mapsec"><h2 class="sth">World map</h2><div class="roadbar"><span class="hint">Drag to look around. Zoom with the buttons, double-click, or pinch.</span><div><button type="button" id="mvA" aria-pressed="true" style="font-size:14px;padding:0 12px">Our map</button><button type="button" id="mvB" aria-pressed="false" style="font-size:14px;padding:0 12px">Detailed map</button><button type="button" id="mzo" aria-label="Zoom out">&minus;</button><button type="button" id="mzi" aria-label="Zoom in">+</button><button type="button" id="mzr" aria-label="Show whole map" style="font-size:14px;padding:0 12px">Fit</button><button type="button" id="mfs" aria-label="Full screen" style="font-size:14px;padding:0 12px">Full screen</button></div></div>
 <div class="mapbox" id="mapbox" tabindex="0" aria-label="World map"><img id="mapimg" src="map.svg" alt="World map: Bayn al-Sadee wal-Ghasaq" draggable="false"></div></section>
 </div></main>
 
@@ -456,7 +456,8 @@ const minZ=()=>Math.max(1,box.clientHeight/(fitH()||1));
 function clamp(){const W=box.clientWidth,H=box.clientHeight,w=W*z,h=fitH()*z;tx=Math.min(0,Math.max(W-w,tx));ty=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,ty));im.style.width=w+'px';im.style.transform=`translate(${tx}px,${ty}px)`}
 function zoomAt(nz,cx,cy){nz=Math.min(10,Math.max(minZ(),nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;clamp()}
 const ctr=()=>[box.clientWidth/2,box.clientHeight/2];
-im.addEventListener('load',()=>{z=minZ();tx=0;ty=0;clamp()});if(im.complete)setTimeout(()=>{z=minZ();clamp()});
+im.addEventListener('load',()=>{if(im.naturalWidth)box.style.aspectRatio=im.naturalWidth+'/'+im.naturalHeight;z=minZ();tx=0;ty=0;clamp()});
+const setMap=(b)=>{im.src=b?'map-detailed.svg':'map.svg';$('mvA').setAttribute('aria-pressed',!b);$('mvB').setAttribute('aria-pressed',!!b);$('mvA').style.opacity=b?.55:1;$('mvB').style.opacity=b?1:.55};$('mvA').addEventListener('click',()=>setMap(0));$('mvB').addEventListener('click',()=>setMap(1));$('mvB').style.opacity=.55;if(im.complete)setTimeout(()=>{z=minZ();clamp()});
 new ResizeObserver(()=>{if(z<minZ())z=minZ();clamp()}).observe(box);
 $('mzi').addEventListener('click',()=>zoomAt(z*1.5,...ctr()));$('mzo').addEventListener('click',()=>zoomAt(z/1.5,...ctr()));
 $('mzr').addEventListener('click',()=>{z=minZ();tx=0;ty=0;clamp()});
