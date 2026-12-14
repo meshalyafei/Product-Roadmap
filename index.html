@@ -457,10 +457,16 @@ function clamp(){const W=box.clientWidth,H=box.clientHeight,w=W*z,h=fitH()*z;tx=
 function zoomAt(nz,cx,cy){nz=Math.min(10,Math.max(minZ(),nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;clamp()}
 const ctr=()=>[box.clientWidth/2,box.clientHeight/2];
 
-const MAPS=[{id:'mvA',low:'map.webp',hi:'map.svg'},{id:'mvB',low:'map-detailed.webp',hi:'map-detailed.svg'},{id:'mvC',low:'map-political.webp',hi:'map-political.svg'}];let cur=0,hiOn=false,resetZ=true;
+const MAPS=[{id:'mvA',low:'map.webp',key:'a',pw:3000,lv:[1024,2048,4096,8192,16384]},{id:'mvB',low:'map-detailed.webp',key:'b',pw:3000,lv:[1024,2048,4096,8192,16384]},{id:'mvC',low:'map-political.webp',key:'c',pw:2560,lv:[1024,2048,4096,8192]}];let cur=0,resetZ=true;const TL=document.createElement('div');TL.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';box.appendChild(TL);const TC=new Map();
 im.addEventListener('load',()=>{if(!resetZ)return;resetZ=false;if(im.naturalWidth)box.style.aspectRatio=im.naturalWidth+'/'+im.naturalHeight;z=minZ();tx=0;ty=0;clamp()});
-function wantHi(){if(hiOn||z<1.6)return;hiOn=true;const k=cur,I=new Image();I.onload=()=>{if(k===cur)im.src=MAPS[k].hi};I.src=MAPS[k].hi}
-function setMap(i){cur=i;hiOn=false;resetZ=true;im.src=MAPS[i].low;MAPS.forEach((m,n)=>{const b=$(m.id);b.setAttribute('aria-pressed',n===i);b.style.opacity=n===i?1:.55})}
+function wantHi(){if(typeof MAPS==='undefined')return;const m=MAPS[cur],T=512;if(!im.naturalWidth)return;const W=box.clientWidth,H=box.clientHeight,w=W*z,need=w*Math.min(2,window.devicePixelRatio||1);const keep=new Set();
+  if(need>m.pw*1.05){const L=m.lv.find(v=>v>=need)||m.lv[m.lv.length-1],Lh=Math.round(L*im.naturalHeight/im.naturalWidth),s=w/L;
+    const c0=Math.max(0,Math.floor(-tx/s/T)),c1=Math.min(Math.ceil(L/T)-1,Math.floor((W-tx)/s/T)),r0=Math.max(0,Math.floor(-ty/s/T)),r1=Math.min(Math.ceil(Lh/T)-1,Math.floor((H-ty)/s/T));
+    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const k=cur+'/'+L+'/'+r+'_'+c;keep.add(k);let t=TC.get(k);
+      if(!t){t=new Image();t.decoding='async';t.alt='';t.style.cssText='position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;opacity:0;transition:opacity .15s';t.onload=()=>{t.style.opacity=1};t.src='tiles/'+m.key+'/'+L+'/'+r+'_'+c+'.webp';TL.appendChild(t);TC.set(k,t)}
+      t.style.width=(Math.min(T,L-c*T)*s+.6)+'px';t.style.height=(Math.min(T,Lh-r*T)*s+.6)+'px';t.style.transform=`translate(${tx+c*T*s}px,${ty+r*T*s}px)`}}
+  for(const [k,t] of TC)if(!keep.has(k)){t.remove();TC.delete(k)}}
+function setMap(i){cur=i;resetZ=true;TC.forEach(t=>t.remove());TC.clear();im.src=MAPS[i].low;MAPS.forEach((m,n)=>{const b=$(m.id);b.setAttribute('aria-pressed',n===i);b.style.opacity=n===i?1:.55})}
 MAPS.forEach((m,n)=>$(m.id).addEventListener('click',()=>setMap(n)));setMap(0);
 if(im.complete)setTimeout(()=>{z=minZ();clamp()});
 new ResizeObserver(()=>{if(z<minZ())z=minZ();clamp()}).observe(box);
