@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D world: Bayn al-Sadee wal-Ghasaq</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2b2118;font-family:Inter,system-ui,sans-serif;color:#f3ebdd}
+#c{position:fixed;inset:0;display:block;touch-action:none}
+.bar{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.bar>*{pointer-events:auto}
+.bar a,.bar button{font:600 14px Inter,system-ui,sans-serif;background:#f3ebdd;color:#2b2118;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;text-decoration:none}
+.bar button[aria-pressed=true]{background:#b5532a;color:#f3ebdd}
+.hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:13px;opacity:.85;pointer-events:none}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;background:#2b2118;transition:opacity .4s}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="bar">
+  <a href="./">&larr; Back</a>
+  <button type="button" id="ta" aria-pressed="true">Our map</button>
+  <button type="button" id="tb" aria-pressed="false">Detailed map</button>
+  <button type="button" id="hu">Taller mountains</button>
+  <button type="button" id="hd">Flatter</button>
+  <button type="button" id="spin" aria-pressed="false">Slow spin</button>
+</div>
+<div class="hint">Drag to turn. Right-drag or two fingers to move. Scroll or pinch to zoom.</div>
+<div id="load">Building the world…</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from './lib/OrbitControls.js';
+const W=300,H=200,SX=512,SY=341,SEA=60;
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(2,devicePixelRatio));R.outputColorSpace=THREE.SRGBColorSpace;
+const S=new THREE.Scene();
+S.background=new THREE.Color(0xcdb89a);S.fog=new THREE.Fog(0xcdb89a,320,900);
+const cam=new THREE.PerspectiveCamera(45,1,0.5,3000);cam.position.set(0,170,210);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.47;ctl.minDistance=12;ctl.maxDistance=600;ctl.screenSpacePanning=false;
+S.add(new THREE.HemisphereLight(0xfff4e0,0x6b5a45,1.1));
+const sun=new THREE.DirectionalLight(0xffe7c2,2.2);sun.position.set(-160,220,-90);S.add(sun);
+const img=s=>new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=s});
+const hi=await img('height.png');
+const hc=document.createElement('canvas');hc.width=hi.width;hc.height=hi.height;const hx=hc.getContext('2d');hx.drawImage(hi,0,0);
+const hd=hx.getImageData(0,0,hi.width,hi.height).data;
+function hAt(u,v){const x=u*(hi.width-1),y=v*(hi.height-1),x0=Math.floor(x),y0=Math.floor(y),x1=Math.min(x0+1,hi.width-1),y1=Math.min(y0+1,hi.height-1),fx=x-x0,fy=y-y0;
+  const g=(a,b)=>hd[(b*hi.width+a)*4];return (g(x0,y0)*(1-fx)+g(x1,y0)*fx)*(1-fy)+(g(x0,y1)*(1-fx)+g(x1,y1)*fx)*fy}
+const geo=new THREE.PlaneGeometry(W,H,SX,SY);geo.rotateX(-Math.PI/2);
+const pos=geo.attributes.position,uv=geo.attributes.uv,base=new Float32Array(pos.count);
+for(let i=0;i<pos.count;i++)base[i]=hAt(uv.getX(i),1-uv.getY(i))-SEA;
+let ex=0.07;
+function lift(){for(let i=0;i<pos.count;i++){const b=base[i];pos.setY(i,b>0?b*ex:b*0.05)}pos.needsUpdate=true;geo.computeVertexNormals()}
+lift();
+const TL=new THREE.TextureLoader();
+const tex={};
+function getTex(k){if(!tex[k]){tex[k]=TL.load('world3d-'+k+'.webp');tex[k].colorSpace=THREE.SRGBColorSpace;tex[k].anisotropy=R.capabilities.getMaxAnisotropy()}return tex[k]}
+const mat=new THREE.MeshStandardMaterial({map:getTex('a'),roughness:0.95,metalness:0});
+const land=new THREE.Mesh(geo,mat);S.add(land);
+// sides of the world block
+const sideMat=new THREE.MeshStandardMaterial({color:0x5a4330,roughness:1});
+const box=new THREE.Mesh(new THREE.BoxGeometry(W,8,H),sideMat);box.position.y=-7;S.add(box);
+// gentle water sheen over the seas
+const water=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({color:0x7d97a8,transparent:true,opacity:0.18,roughness:0.25,metalness:0.1}));
+water.rotation.x=-Math.PI/2;water.position.y=0.05;S.add(water);
+function setT(k){mat.map=getTex(k);mat.needsUpdate=true;ta.setAttribute('aria-pressed',k==='a');tb.setAttribute('aria-pressed',k==='b')}
+ta.onclick=()=>setT('a');tb.onclick=()=>setT('b');
+hu.onclick=()=>{ex=Math.min(0.5,ex*1.35);lift()};hd.onclick=()=>{ex=Math.max(0.04,ex/1.35);lift()};
+spin.onclick=()=>{ctl.autoRotate=!ctl.autoRotate;ctl.autoRotateSpeed=0.6;spin.setAttribute('aria-pressed',ctl.autoRotate)};
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+const q=new URLSearchParams(location.search);if(q.get('t')==='b')setT('b');
+if(q.get('cam')){const v=q.get('cam').split(',').map(Number);cam.position.set(v[0],v[1],v[2]);ctl.target.set(v[3]||0,v[4]||0,v[5]||0)}
+R.setAnimationLoop(()=>{ctl.update();R.render(S,cam)});
+const L=document.getElementById('load');L.style.opacity=0;setTimeout(()=>L.remove(),500);
+window.__ready=true;
+</script>
+</body>
+</html>
