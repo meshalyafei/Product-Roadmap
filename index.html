@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Book roadmap</title>
+<script src="/assets/theme.js"></script>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="icon" href="icon-32.png" sizes="32x32">
@@ -178,6 +179,7 @@ textarea{min-height:90px;resize:vertical}
 .toast button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--ac);color:var(--on);font-weight:600;cursor:pointer}
 @media(max-width:600px){form{grid-template-columns:minmax(0,1fr);padding:18px 16px}.cvbox{max-width:180px}.two{grid-template-columns:minmax(0,1fr)}.bk{padding-left:50px}.bk.side{padding-left:82px}.bk.side::after{width:40px}.card{gap:12px}.syn{-webkit-line-clamp:2}}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}.card{transition:none}.card:hover{transform:none}}
+.topbar{display:flex;justify-content:space-between;align-items:center}.theme{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--rule);border-radius:8px;background:none;color:inherit;font-size:15px;font-weight:600;cursor:pointer}.theme:hover{border-color:currentColor}
 .home{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none;color:var(--mute)}.home:hover{color:var(--ink);text-decoration:underline}
 #lockform,#setform{grid-template-columns:minmax(0,1fr)}
 /* Until the password is entered, only the lock form shows */
@@ -185,8 +187,9 @@ textarea{min-height:90px;resize:vertical}
 </style></head><body class="locked">
 
 <header class="band"><div class="wrap">
+  <div class="topbar"><a class="home" href="/">&larr; Home</a><button id="theme" class="theme" type="button"></button></div>
   <div class="mast">
-    <div><a class="home" href="/">&larr; Home</a><h1>Book roadmap</h1><div class="stats" id="stats"></div></div>
+    <div><h1>Book roadmap</h1><div class="stats" id="stats"></div></div>
     <div class="hbtns"><button class="add" id="addBtn" type="button" hidden>+ Add book</button><button class="add alt" id="editBtn" type="button" aria-pressed="false" hidden>Edit</button><button class="add alt" id="lockBtn" type="button" hidden>Lock</button></div>
   </div>
   <div class="bar">
