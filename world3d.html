@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3D world</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#2b2118;font-family:Inter,system-ui,sans-serif;color:#f3ebdd}
+html,body{margin:0;height:100%;overflow:hidden;background:#25170e;font-family:Inter,system-ui,sans-serif;color:#f1e4cd}
 #c{position:fixed;inset:0;display:block;touch-action:none}
 .bar{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
 .bar>*{pointer-events:auto}
-.bar a,.bar button{font:600 14px Inter,system-ui,sans-serif;background:#f3ebdd;color:#2b2118;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;text-decoration:none}
-.bar button[aria-pressed=true]{background:#b5532a;color:#f3ebdd}
+.bar a,.bar button{font:600 14px Inter,system-ui,sans-serif;background:#f1e4cd;color:#25170e;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;text-decoration:none}
+.bar button[aria-pressed=true]{background:#7a3e1d;color:#f1e4cd}
 .hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:13px;opacity:.85;pointer-events:none}
-#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;background:#2b2118;transition:opacity .4s}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;background:#25170e;transition:opacity .4s}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
